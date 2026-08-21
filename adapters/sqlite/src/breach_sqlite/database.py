@@ -11,6 +11,8 @@ def _migrate(connection: sqlite3.Connection) -> None:
     columns = {row[1] for row in connection.execute("PRAGMA table_info(jobs)")}
     if "prompt_id" not in columns:
         connection.execute("ALTER TABLE jobs ADD COLUMN prompt_id TEXT")
+    if "orchestration_json" not in columns:
+        connection.execute("ALTER TABLE jobs ADD COLUMN orchestration_json TEXT")
 
 
 class SqliteDatabase:

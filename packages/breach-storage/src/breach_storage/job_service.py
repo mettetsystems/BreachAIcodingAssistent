@@ -2,7 +2,15 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from breach_domain import AuditEvent, EventType, ExecutionPlan, Job, JobStateMachine, JobStatus
+from breach_domain import (
+    AuditEvent,
+    EventType,
+    ExecutionPlan,
+    Job,
+    JobStateMachine,
+    JobStatus,
+    TaskStatus,
+)
 from breach_events import (
     audit_event_for_create,
     audit_event_for_recovery,
@@ -150,6 +158,24 @@ class JobService:
         job = await self.get(job_id)
         now = datetime.now(UTC)
         updated = job.model_copy(update={"plan": plan, "updated_at": now})
+        await self._jobs.save(updated)
+        return updated
+
+    async def set_progress(
+        self,
+        job_id: str,
+        task_states: dict[str, TaskStatus],
+        repair_counts: dict[str, int],
+    ) -> Job:
+        job = await self.get(job_id)
+        now = datetime.now(UTC)
+        updated = job.model_copy(
+            update={
+                "task_states": dict(task_states),
+                "repair_counts": dict(repair_counts),
+                "updated_at": now,
+            }
+        )
         await self._jobs.save(updated)
         return updated
 

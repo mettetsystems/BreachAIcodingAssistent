@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   createManualPrompt,
   listPrompts,
@@ -12,6 +13,7 @@ export function NewWorkPage() {
   const [optimized, setOptimized] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastJobId, setLastJobId] = useState<string | null>(null);
 
   async function refresh() {
     const next = await listPrompts();
@@ -43,6 +45,7 @@ export function NewWorkPage() {
     try {
       const created = await createManualPrompt(title, optimized);
       const started = await startJobFromPrompt(created.prompt_id);
+      setLastJobId(started.job.job_id);
       setStatus(`Imported ${started.job.status} as ${started.job.job_id}`);
       await refresh();
     } catch (err: unknown) {
@@ -55,6 +58,7 @@ export function NewWorkPage() {
     setStatus(null);
     try {
       const started = await startJobFromPrompt(promptId);
+      setLastJobId(started.job.job_id);
       setStatus(`Imported ${started.job.status} as ${started.job.job_id}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "import failed");
@@ -66,10 +70,15 @@ export function NewWorkPage() {
       <h1>New Work</h1>
       <p className="lede">
         Import a coding prompt from a local artifact folder, PromptPiperCode HTTP, or a
-        manual paste. Planning starts in Phase 5.
+        manual paste.
       </p>
       {error ? <p className="placeholder">{error}</p> : null}
       {status ? <p className="status ok">{status}</p> : null}
+      {lastJobId ? (
+        <p>
+          <Link to={`/jobs/${encodeURIComponent(lastJobId)}`}>Open job</Link>
+        </p>
+      ) : null}
 
       <form className="form" onSubmit={onManualSubmit}>
         <label htmlFor="prompt-title">Title</label>

@@ -1,0 +1,13 @@
+[project]
+name = "breach-nvidia"
+version = "0.1.0"
+description = "nvidia-smi GPU inventory adapter for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-hardware",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

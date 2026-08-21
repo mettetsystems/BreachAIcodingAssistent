@@ -21,6 +21,12 @@ dependencies = [
     "breach-workspace",
     "breach-context",
     "breach-execution",
+    "breach-orchestration",
+    "breach-agents",
+    "breach-hardware",
+    "breach-reporting",
+    "breach-nvidia",
+    "breach-podman",
     "breach-switchyard",
 ]
 

@@ -27,12 +27,18 @@ members = [
     "packages/breach-workspace",
     "packages/breach-context",
     "packages/breach-execution",
+    "packages/breach-orchestration",
+    "packages/breach-agents",
+    "packages/breach-hardware",
+    "packages/breach-reporting",
     "packages/breach-cli",
     "adapters/filesystem",
     "adapters/sqlite",
     "adapters/promptpiper",
     "adapters/openai_compatible",
     "adapters/switchyard",
+    "adapters/nvidia",
+    "adapters/podman",
     "apps/api",
 ]
 
@@ -47,12 +53,18 @@ breach-planning = { workspace = true }
 breach-workspace = { workspace = true }
 breach-context = { workspace = true }
 breach-execution = { workspace = true }
+breach-orchestration = { workspace = true }
+breach-agents = { workspace = true }
+breach-hardware = { workspace = true }
+breach-reporting = { workspace = true }
 breach-cli = { workspace = true }
 breach-filesystem = { workspace = true }
 breach-sqlite = { workspace = true }
 breach-promptpiper = { workspace = true }
 breach-openai-compatible = { workspace = true }
 breach-switchyard = { workspace = true }
+breach-nvidia = { workspace = true }
+breach-podman = { workspace = true }
 breach-api = { workspace = true }
 
 [tool.ruff]
@@ -69,12 +81,18 @@ src = [
     "packages/breach-workspace/src",
     "packages/breach-context/src",
     "packages/breach-execution/src",
+    "packages/breach-orchestration/src",
+    "packages/breach-agents/src",
+    "packages/breach-hardware/src",
+    "packages/breach-reporting/src",
     "packages/breach-cli/src",
     "adapters/filesystem/src",
     "adapters/sqlite/src",
     "adapters/promptpiper/src",
     "adapters/openai_compatible/src",
     "adapters/switchyard/src",
+    "adapters/nvidia/src",
+    "adapters/podman/src",
     "apps/api/src",
 ]
 
@@ -102,12 +120,18 @@ mypy_path = [
     "packages/breach-workspace/src",
     "packages/breach-context/src",
     "packages/breach-execution/src",
+    "packages/breach-orchestration/src",
+    "packages/breach-agents/src",
+    "packages/breach-hardware/src",
+    "packages/breach-reporting/src",
     "packages/breach-cli/src",
     "adapters/filesystem/src",
     "adapters/sqlite/src",
     "adapters/promptpiper/src",
     "adapters/openai_compatible/src",
     "adapters/switchyard/src",
+    "adapters/nvidia/src",
+    "adapters/podman/src",
     "apps/api/src",
 ]
 packages = [
@@ -121,12 +145,18 @@ packages = [
     "breach_workspace",
     "breach_context",
     "breach_execution",
+    "breach_orchestration",
+    "breach_agents",
+    "breach_hardware",
+    "breach_reporting",
     "breach_cli",
     "breach_filesystem",
     "breach_sqlite",
     "breach_promptpiper",
     "breach_openai_compatible",
     "breach_switchyard",
+    "breach_nvidia",
+    "breach_podman",
     "breach_api",
 ]
 plugins = ["pydantic.mypy"]
@@ -143,12 +173,18 @@ testpaths = [
     "packages/breach-workspace/tests",
     "packages/breach-context/tests",
     "packages/breach-execution/tests",
+    "packages/breach-orchestration/tests",
+    "packages/breach-agents/tests",
+    "packages/breach-hardware/tests",
+    "packages/breach-reporting/tests",
     "packages/breach-cli/tests",
     "adapters/filesystem/tests",
     "adapters/sqlite/tests",
     "adapters/promptpiper/tests",
     "adapters/openai_compatible/tests",
     "adapters/switchyard/tests",
+    "adapters/nvidia/tests",
+    "adapters/podman/tests",
     "apps/api/tests",
     "tests",
 ]
@@ -163,12 +199,18 @@ pythonpath = [
     "packages/breach-workspace/src",
     "packages/breach-context/src",
     "packages/breach-execution/src",
+    "packages/breach-orchestration/src",
+    "packages/breach-agents/src",
+    "packages/breach-hardware/src",
+    "packages/breach-reporting/src",
     "packages/breach-cli/src",
     "adapters/filesystem/src",
     "adapters/sqlite/src",
     "adapters/promptpiper/src",
     "adapters/openai_compatible/src",
     "adapters/switchyard/src",
+    "adapters/nvidia/src",
+    "adapters/podman/src",
     "apps/api/src",
 ]
 asyncio_mode = "auto"

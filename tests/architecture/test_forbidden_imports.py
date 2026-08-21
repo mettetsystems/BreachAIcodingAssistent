@@ -35,6 +35,12 @@ FORBIDDEN_BY_PACKAGE: dict[str, frozenset[str]] = {
         "breach_workspace",
         "breach_context",
         "breach_execution",
+        "breach_orchestration",
+        "breach_agents",
+        "breach_hardware",
+        "breach_nvidia",
+        "breach_podman",
+        "breach_reporting",
     },
     "breach_config": FORBIDDEN_ROOTS
     | {
@@ -129,6 +135,69 @@ FORBIDDEN_BY_PACKAGE: dict[str, frozenset[str]] = {
         "podman",
         "docker",
     },
+    "breach_orchestration": FORBIDDEN_ROOTS
+    | {
+        "breach_sqlite",
+        "sqlite3",
+        "fastapi",
+        "sqlalchemy",
+        "httpx",
+        "breach_api",
+        "openai",
+        "breach_openai_compatible",
+        "breach_switchyard",
+        "podman",
+        "docker",
+        "breach_agents",
+    },
+    "breach_agents": FORBIDDEN_ROOTS
+    | {
+        "breach_sqlite",
+        "sqlite3",
+        "fastapi",
+        "sqlalchemy",
+        "httpx",
+        "breach_api",
+        "openai",
+        "breach_openai_compatible",
+        "breach_switchyard",
+        "podman",
+        "docker",
+    },
+    "breach_hardware": FORBIDDEN_ROOTS
+    | {
+        "breach_sqlite",
+        "sqlite3",
+        "fastapi",
+        "sqlalchemy",
+        "httpx",
+        "breach_api",
+        "openai",
+        "breach_openai_compatible",
+        "breach_switchyard",
+        "breach_nvidia",
+        "breach_podman",
+        "podman",
+        "docker",
+        "nvidia",
+    },
+    "breach_reporting": FORBIDDEN_ROOTS
+    | {
+        "breach_sqlite",
+        "sqlite3",
+        "fastapi",
+        "sqlalchemy",
+        "httpx",
+        "breach_api",
+        "openai",
+        "breach_openai_compatible",
+        "breach_switchyard",
+        "breach_nvidia",
+        "breach_podman",
+        "podman",
+        "docker",
+        "nvidia",
+    },
 }
 
 PACKAGE_ROOTS = {
@@ -142,6 +211,10 @@ PACKAGE_ROOTS = {
     "breach_workspace": Path("packages/breach-workspace/src/breach_workspace"),
     "breach_context": Path("packages/breach-context/src/breach_context"),
     "breach_execution": Path("packages/breach-execution/src/breach_execution"),
+    "breach_orchestration": Path("packages/breach-orchestration/src/breach_orchestration"),
+    "breach_agents": Path("packages/breach-agents/src/breach_agents"),
+    "breach_hardware": Path("packages/breach-hardware/src/breach_hardware"),
+    "breach_reporting": Path("packages/breach-reporting/src/breach_reporting"),
 }
 
 

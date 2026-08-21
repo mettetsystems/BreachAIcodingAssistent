@@ -1,0 +1,15 @@
+[project]
+name = "breach-reporting"
+version = "0.1.0"
+description = "Observable job reports for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-workspace",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

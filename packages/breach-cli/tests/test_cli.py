@@ -33,6 +33,8 @@ def test_doctor_passes_without_gpu(capsys: pytest.CaptureFixture[str]) -> None:
     assert cmd_doctor(root) == 0
     output = capsys.readouterr().out
     assert "python" in output
+    assert "hardware" in output
+    assert "suggested_profile" in output
     assert "doctor" in output
 
 

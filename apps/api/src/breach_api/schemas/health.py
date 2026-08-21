@@ -23,8 +23,10 @@ class SystemHealthResponse(BaseModel):
     storage: ComponentStatus
     models: ComponentStatus
     gpu: ComponentStatus
+    container_runtime: ComponentStatus
     promptpiper: ComponentStatus
     switchyard: ComponentStatus
+    suggested_profile: RuntimeProfile
     data_root: str
     profile: RuntimeProfile
     local_only: bool

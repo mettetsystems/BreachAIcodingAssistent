@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     workspace_id TEXT,
     paused_from TEXT,
     prompt_id TEXT,
-    plan_json TEXT
+    plan_json TEXT,
+    orchestration_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (

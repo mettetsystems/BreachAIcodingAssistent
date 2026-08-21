@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   canCreateWorkspace,
+  canOrchestrate,
   canPlan,
   createWorkspace,
   listJobs,
+  orchestrateJob,
   planJob,
   runJobTests,
   snapshotWorkspace,
@@ -46,6 +49,20 @@ export function JobsPage() {
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "plan failed");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function onOrchestrate(jobId: string) {
+    setError(null);
+    setPending(jobId);
+    try {
+      const result = await orchestrateJob(jobId);
+      setError(result.status === "COMPLETED" ? null : `job ${result.status}`);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "orchestrate failed");
     } finally {
       setPending(null);
     }
@@ -95,15 +112,17 @@ export function JobsPage() {
     <section>
       <h1>Jobs</h1>
       <p className="lede">
-        Isolated workspaces live under Documents/BreachSDE/jobs. Commands are allowlisted and
-        timed; coding/testing network is disabled by default.
+        Isolated workspaces live under Documents/BreachSDE/jobs. Orchestration is a
+        deterministic engine; the model only advises among ready tasks.
       </p>
       {error ? <p className="placeholder">{error}</p> : null}
       {jobs.length === 0 && !error ? <p className="placeholder">No jobs yet.</p> : null}
       <div className="grid">
         {jobs.map((job) => (
           <article className="card" key={job.job_id}>
-            <h2>{job.title}</h2>
+            <h2>
+              <Link to={`/jobs/${encodeURIComponent(job.job_id)}`}>{job.title}</Link>
+            </h2>
             <p className="status warn">{job.status}</p>
             <p className="placeholder">{job.job_id}</p>
             {job.workspace_id ? (
@@ -132,6 +151,16 @@ export function JobsPage() {
                 onClick={() => onWorkspace(job.job_id)}
               >
                 Create workspace
+              </button>
+            ) : null}
+            {canOrchestrate(job) ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={pending === job.job_id}
+                onClick={() => onOrchestrate(job.job_id)}
+              >
+                Orchestrate
               </button>
             ) : null}
             {job.workspace_id ? (

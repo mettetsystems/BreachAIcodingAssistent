@@ -12,6 +12,7 @@ from breach_domain import (
     RiskLevel,
     RuntimeConfiguration,
     RuntimeProfile,
+    TaskStatus,
 )
 from breach_prompts import ImportedPrompt, PromptKind
 from breach_prompts.spec import CodingPromptSpec, CoreTaskScope
@@ -53,6 +54,7 @@ async def test_job_roundtrip_survives_reopen(tmp_path: Path) -> None:
     job = await service.create_job("Health API", job_id="job-1")
     await service.transition("job-1", JobStatus.PROMPT_IMPORTED)
     await service.set_plan("job-1", _plan())
+    await service.set_progress("job-1", {"scaffold": TaskStatus.COMPLETED}, {"scaffold": 1})
     stores.close()
 
     stores = open_sqlite_stores(path)
@@ -63,6 +65,8 @@ async def test_job_roundtrip_survives_reopen(tmp_path: Path) -> None:
         assert loaded.status is JobStatus.PROMPT_IMPORTED
         assert loaded.plan is not None
         assert loaded.plan.tasks[0].task_id == "scaffold"
+        assert loaded.task_states["scaffold"] is TaskStatus.COMPLETED
+        assert loaded.repair_counts["scaffold"] == 1
         events = await service.list_events("job-1")
         assert events[0].event_type is EventType.JOB_CREATED
     finally:

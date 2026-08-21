@@ -6,9 +6,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from breach_cli.process import podman_executable, run_command
+from breach_cli.process import run_command
 from breach_cli.repo import with_pythonpath
 from breach_config import load_app_config
+from breach_hardware import PrivilegedContainersForbidden, RuntimeUnavailable
+from breach_podman import PodmanRuntime
 
 PID_FILE = Path(".run") / "api.pid"
 COMPOSE_FILE = Path("infra") / "compose" / "compose.yaml"
@@ -43,17 +45,23 @@ def _terminate(pid: int) -> None:
     os.kill(pid, signal.SIGTERM)
 
 
+def _compose(repo: Path, extra: list[str]) -> int:
+    runtime = PodmanRuntime()
+    try:
+        argv = runtime.compose_argv(repo / COMPOSE_FILE, extra)
+    except RuntimeUnavailable:
+        print("podman not found")
+        return 1
+    except PrivilegedContainersForbidden as exc:
+        print(str(exc))
+        return 1
+    return run_command(argv, cwd=repo)
+
+
 def cmd_run(repo: Path, *, compose: bool = False) -> int:
     config = load_app_config(repo_root=repo)
     if compose:
-        podman = podman_executable()
-        if podman is None:
-            print("podman not found")
-            return 1
-        return run_command(
-            [podman, "compose", "-f", str(repo / COMPOSE_FILE), "up", "-d", "--build"],
-            cwd=repo,
-        )
+        return _compose(repo, ["up", "-d", "--build"])
 
     existing = _read_pid(repo)
     if existing is not None and _pid_is_running(existing):
@@ -84,14 +92,7 @@ def cmd_run(repo: Path, *, compose: bool = False) -> int:
 
 def cmd_stop(repo: Path, *, compose: bool = False) -> int:
     if compose:
-        podman = podman_executable()
-        if podman is None:
-            print("podman not found")
-            return 1
-        return run_command(
-            [podman, "compose", "-f", str(repo / COMPOSE_FILE), "down"],
-            cwd=repo,
-        )
+        return _compose(repo, ["down"])
 
     pid = _read_pid(repo)
     path = _pid_path(repo)

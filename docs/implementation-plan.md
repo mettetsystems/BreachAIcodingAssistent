@@ -105,22 +105,57 @@ Phase 7 tests run without GPU, model downloads, Switchyard, or internet. Next: P
 
 ## Phase 8 — Orchestration
 
-Task graph, dependency resolver, scheduler, orchestrator-model advice, retry policy. LLM ≠ workflow engine.
+**Status:** complete
+
+- [x] Deterministic task graph + ready-set resolver
+- [x] Scheduler honors `max_agent_concurrency` and `parallelizable`
+- [x] Repair policy honors `max_task_repairs`
+- [x] Orchestrator model advises only; engine owns state
+- [x] Mock task executor (coding agents are Phase 9)
+
+Phase 8 tests run without GPU, model downloads, Switchyard, or internet. Next: Phase 9 coding agents.
 
 ## Phase 9 — Coding agents
 
-Sessions sharing one coder endpoint, context assembly, tools, repair loop (max 3), review loop.
+**Status:** complete
+
+- [x] Logical sessions sharing one coder `ModelClient` (never Switchyard)
+- [x] Context assembly from the workspace repo map
+- [x] Allowlisted file tools (no unrestricted shell)
+- [x] Review loop + repair cap (`max_task_repairs`)
+- [x] Expected files and tests are authoritative; reviewer advises
+
+Phase 9 tests run without GPU, model downloads, Switchyard, or internet. Next: Phase 10 hardware and runtime.
 
 ## Phase 10 — Hardware and runtime
 
-Hardware providers, Podman runtime adapter, profiles, dual-GPU mapping as configuration.
+**Status:** complete
+
+- [x] `HardwareProvider` + CPU / NVIDIA-smi / mock adapters
+- [x] `ContainerRuntime` + Podman adapter (no `--privileged`)
+- [x] Dual-GPU role mapping remains profile YAML
+- [x] Doctor + System health show detection; concurrency is recommended, not auto-raised
+
+Phase 10 tests run without GPU, model downloads, Switchyard, or internet. Next: Phase 11 complete UI.
 
 ## Phase 11 — Complete UI
 
-Dashboard, prompt selection, job page (SSE), models, system, settings, reports.
+**Status:** complete
+
+- [x] Job detail page with pipeline, pause/resume/cancel, SSE events
+- [x] Settings shows network and runtime policy
+- [x] Reports write `BREACH_REPORT.md` (no chain-of-thought)
+- [x] Dashboard, New Work, Models, System remain operator-facing
+
+Phase 11 tests run without GPU, model downloads, Switchyard, or internet. Next: Phase 12 end-to-end validation.
 
 ## Phase 12 — End-to-end validation
 
-CPU mock golden path, single-GPU and dual-GPU config tests, PromptPiper and Switchyard mocks, container builds, full test suite.
+**Status:** complete
 
-Golden path request: FastAPI app with `GET /health` returning `{"status":"ok"}`, pytest, README.
+- [x] CPU mock golden path through API (`GET /health` → `{"status":"ok"}`)
+- [x] single-GPU and dual-GPU profile YAML tests (mapping is configuration)
+- [x] PromptPiper and Switchyard mock HTTP through the API
+- [x] Containerfile/compose static checks (`privileged: false`; live image build opt-in)
+
+Phase 12 tests run without GPU, model downloads, Switchyard, internet, or Podman image builds. Set `BREACH_BUILD_CONTAINERS=1` to run live `podman build`.

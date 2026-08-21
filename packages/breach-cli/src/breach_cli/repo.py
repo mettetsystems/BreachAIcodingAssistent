@@ -16,12 +16,18 @@ SRC_RELATIVE = (
     Path("packages") / "breach-workspace" / "src",
     Path("packages") / "breach-context" / "src",
     Path("packages") / "breach-execution" / "src",
+    Path("packages") / "breach-orchestration" / "src",
+    Path("packages") / "breach-agents" / "src",
+    Path("packages") / "breach-hardware" / "src",
+    Path("packages") / "breach-reporting" / "src",
     Path("packages") / "breach-cli" / "src",
     Path("adapters") / "filesystem" / "src",
     Path("adapters") / "sqlite" / "src",
     Path("adapters") / "promptpiper" / "src",
     Path("adapters") / "openai_compatible" / "src",
     Path("adapters") / "switchyard" / "src",
+    Path("adapters") / "nvidia" / "src",
+    Path("adapters") / "podman" / "src",
     Path("apps") / "api" / "src",
 )
 

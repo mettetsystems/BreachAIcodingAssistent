@@ -7,6 +7,7 @@ const LINKS = [
   { to: "/models", label: "Models" },
   { to: "/system", label: "System" },
   { to: "/settings", label: "Settings" },
+  { to: "/reports", label: "Reports" },
 ];
 
 export function AppLayout() {

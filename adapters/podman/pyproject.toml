@@ -1,0 +1,13 @@
+[project]
+name = "breach-podman"
+version = "0.1.0"
+description = "Podman container-runtime adapter for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-hardware",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -5,19 +5,28 @@ from typing import cast
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from breach_api.hardware_stack import build_hardware_stack
 from breach_api.model_stack import build_model_registry
+from breach_api.orchestration_stack import build_orchestrator
 from breach_api.planning_stack import build_planning_router
 from breach_api.prompt_stack import build_prompt_source
+from breach_api.routes.agents import router as agents_router
 from breach_api.routes.execute import router as execute_router
+from breach_api.routes.hardware import router as hardware_router
 from breach_api.routes.health import router as health_router
 from breach_api.routes.jobs import router as jobs_router
 from breach_api.routes.models import router as models_router
+from breach_api.routes.orchestration import router as orchestration_router
 from breach_api.routes.prompts import router as prompts_router
+from breach_api.routes.reports import router as reports_router
+from breach_api.routes.settings import router as settings_router
 from breach_api.routes.workspace import router as workspace_router
 from breach_config import AppConfig, PathProvider, jobs_root, load_app_config, sqlite_path
 from breach_execution import ExecutionService, HostCommandRunner
 from breach_filesystem import PlatformPathProvider
+from breach_hardware import ContainerRuntime, HardwareProvider
 from breach_models import ModelRegistry
+from breach_orchestration import Orchestrator
 from breach_planning import PlanningRouter
 from breach_prompts import ManualPromptSource, PromptSource
 from breach_prompts.protocol import PromptRepository
@@ -63,6 +72,10 @@ def create_app(
     planning_router: PlanningRouter | None = None,
     workspace_service: WorkspaceService | None = None,
     execution_service: ExecutionService | None = None,
+    orchestrator: Orchestrator | None = None,
+    hardware_provider: HardwareProvider | None = None,
+    container_runtime: ContainerRuntime | None = None,
+    switchyard_client: SwitchyardClient | None = None,
 ) -> FastAPI:
     resolved = config if config is not None else load_app_config()
     provider = path_provider if path_provider is not None else PlatformPathProvider()
@@ -82,9 +95,10 @@ def create_app(
         prompt_source = build_prompt_source(resolved, prompt_store)
     if model_registry is None:
         model_registry = build_model_registry(resolved)
-    switchyard_client: SwitchyardClient | None = None
     if planning_router is None:
-        planning_router, switchyard_client = build_planning_router(resolved, model_registry)
+        planning_router, built_switchyard = build_planning_router(resolved, model_registry)
+        if switchyard_client is None:
+            switchyard_client = built_switchyard
     if workspace_service is None:
         workspace_service = WorkspaceService(jobs_root(resolved.resolved_data_root(provider)))
     if execution_service is None:
@@ -95,6 +109,20 @@ def create_app(
             resolved.network.to_domain(),
             local_only=resolved.local_only,
         )
+    if orchestrator is None:
+        orchestrator = build_orchestrator(
+            resolved,
+            job_service,
+            workspace_service,
+            model_registry,
+            execution_service,
+        )
+    hardware_provider, container_runtime = build_hardware_stack(
+        resolved,
+        provider,
+        hardware_provider,
+        container_runtime,
+    )
 
     app = FastAPI(title="BreachSDE API", version="0.1.0", lifespan=_lifespan)
     app.add_middleware(
@@ -114,14 +142,22 @@ def create_app(
     app.state.switchyard_client = switchyard_client
     app.state.workspace_service = workspace_service
     app.state.execution_service = execution_service
+    app.state.orchestrator = orchestrator
+    app.state.hardware_provider = hardware_provider
+    app.state.container_runtime = container_runtime
     app.state.configuration = configuration
     app.state.close_storage = close_storage
     app.include_router(health_router)
     app.include_router(jobs_router)
     app.include_router(workspace_router)
     app.include_router(execute_router)
+    app.include_router(orchestration_router)
+    app.include_router(agents_router)
     app.include_router(prompts_router)
     app.include_router(models_router)
+    app.include_router(hardware_router)
+    app.include_router(settings_router)
+    app.include_router(reports_router)
     return app
 
 

@@ -1,10 +1,14 @@
+import asyncio
+import json
+from collections.abc import AsyncIterator
 from typing import cast
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 
 from breach_api.schemas.jobs import CreateJobRequest, TransitionJobRequest
 from breach_api.schemas.prompts import ImportPromptRequest
-from breach_domain import AuditEvent, IllegalTransitionError, Job
+from breach_domain import AuditEvent, IllegalTransitionError, Job, JobStatus
 from breach_planning import (
     PlanningError,
     PlanningEscalationDenied,
@@ -71,6 +75,66 @@ async def list_job_events(request: Request, job_id: str) -> list[AuditEvent]:
         return await _service(request).list_events(job_id)
     except JobNotFoundError as exc:
         raise _not_found(exc) from exc
+
+
+@router.get("/{job_id}/events/stream")
+async def stream_job_events(
+    request: Request, job_id: str, once: bool = False
+) -> StreamingResponse:
+    try:
+        await _service(request).get(job_id)
+    except JobNotFoundError as exc:
+        raise _not_found(exc) from exc
+
+    async def generate() -> AsyncIterator[str]:
+        seen: set[str] = set()
+        while True:
+            if await request.is_disconnected():
+                break
+            events = await _service(request).list_events(job_id)
+            for event in events:
+                if event.event_id in seen:
+                    continue
+                seen.add(event.event_id)
+                payload = json.dumps(event.model_dump(mode="json"))
+                yield f"id: {event.event_id}\ndata: {payload}\n\n"
+            if once:
+                break
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post("/{job_id}/pause", response_model=Job)
+async def pause_job(request: Request, job_id: str) -> Job:
+    try:
+        return await _service(request).transition(
+            job_id, JobStatus.PAUSED, message="paused by operator"
+        )
+    except JobNotFoundError as exc:
+        raise _not_found(exc) from exc
+    except IllegalTransitionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.post("/{job_id}/cancel", response_model=Job)
+async def cancel_job(request: Request, job_id: str) -> Job:
+    try:
+        return await _service(request).transition(
+            job_id, JobStatus.CANCELLED, message="cancelled by operator"
+        )
+    except JobNotFoundError as exc:
+        raise _not_found(exc) from exc
+    except IllegalTransitionError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/{job_id}/transition", response_model=Job)

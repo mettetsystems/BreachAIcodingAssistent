@@ -25,11 +25,17 @@ COPY packages/breach-planning packages/breach-planning
 COPY packages/breach-workspace packages/breach-workspace
 COPY packages/breach-context packages/breach-context
 COPY packages/breach-execution packages/breach-execution
+COPY packages/breach-orchestration packages/breach-orchestration
+COPY packages/breach-agents packages/breach-agents
+COPY packages/breach-hardware packages/breach-hardware
+COPY packages/breach-reporting packages/breach-reporting
 COPY adapters/filesystem adapters/filesystem
 COPY adapters/sqlite adapters/sqlite
 COPY adapters/promptpiper adapters/promptpiper
 COPY adapters/openai_compatible adapters/openai_compatible
 COPY adapters/switchyard adapters/switchyard
+COPY adapters/nvidia adapters/nvidia
+COPY adapters/podman adapters/podman
 COPY apps/api apps/api
 COPY infra/profiles infra/profiles
 
@@ -45,11 +51,17 @@ RUN pip install --upgrade pip \
         ./packages/breach-workspace \
         ./packages/breach-context \
         ./packages/breach-execution \
+        ./packages/breach-orchestration \
+        ./packages/breach-agents \
+        ./packages/breach-hardware \
+        ./packages/breach-reporting \
         ./adapters/filesystem \
         ./adapters/sqlite \
         ./adapters/promptpiper \
         ./adapters/openai_compatible \
         ./adapters/switchyard \
+        ./adapters/nvidia \
+        ./adapters/podman \
         ./apps/api
 
 USER breach

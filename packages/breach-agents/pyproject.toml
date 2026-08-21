@@ -1,0 +1,20 @@
+[project]
+name = "breach-agents"
+version = "0.1.0"
+description = "Logical coding sessions sharing one coder endpoint"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-models",
+    "breach-context",
+    "breach-workspace",
+    "breach-execution",
+    "breach-storage",
+    "breach-orchestration",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

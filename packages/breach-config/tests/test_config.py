@@ -7,6 +7,7 @@ from breach_config import (
     MockPathProvider,
     apply_profile_file,
     data_root_from_documents,
+    find_repo_root,
     jobs_root,
     resolve_data_root,
     sqlite_path,
@@ -85,3 +86,22 @@ def test_resolved_data_root_uses_provider(tmp_path: Path) -> None:
     provider = MockPathProvider(tmp_path / "Documents")
     config = AppConfig(data_root=None, models={}, gpu_role_mapping={})
     assert config.resolved_data_root(provider) == tmp_path / "Documents" / APP_DIR_NAME
+
+
+def test_shipped_profiles_are_yaml_not_code() -> None:
+    root = find_repo_root()
+    assert root is not None
+    profiles = root / "infra" / "profiles"
+    for name in ("cpu", "single-gpu", "dual-nvidia", "external-endpoints"):
+        assert (profiles / f"{name}.yaml").is_file()
+    dual = apply_profile_file(
+        AppConfig(profile=RuntimeProfile.DUAL_NVIDIA, models={}, gpu_role_mapping={}),
+        profiles,
+    )
+    assert ModelRole.CLASSIFIER in dual.gpu_role_mapping["RTX 2070 Super"]
+    assert ModelRole.CODER in dual.gpu_role_mapping["RTX 5090"]
+    cpu = apply_profile_file(
+        AppConfig(profile=RuntimeProfile.CPU, models={}, gpu_role_mapping={}),
+        profiles,
+    )
+    assert cpu.gpu_role_mapping == {}

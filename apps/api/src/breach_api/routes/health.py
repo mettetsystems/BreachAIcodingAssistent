@@ -11,6 +11,13 @@ from breach_api.schemas.health import (
 )
 from breach_config import AppConfig, PathProvider
 from breach_domain import ComponentStatus
+from breach_hardware import (
+    ContainerRuntime,
+    HardwareProvider,
+    gpu_component_status,
+    runtime_component_status,
+    suggest_profile,
+)
 from breach_models import ModelRegistry
 from breach_storage import JobService
 from breach_switchyard import SwitchyardClient
@@ -36,6 +43,14 @@ def _model_registry(request: Request) -> ModelRegistry:
 
 def _switchyard_client(request: Request) -> SwitchyardClient | None:
     return getattr(request.app.state, "switchyard_client", None)
+
+
+def _hardware(request: Request) -> HardwareProvider:
+    return cast(HardwareProvider, request.app.state.hardware_provider)
+
+
+def _runtime(request: Request) -> ContainerRuntime:
+    return cast(ContainerRuntime, request.app.state.container_runtime)
 
 
 def _promptpiper_status(config: AppConfig) -> ComponentStatus:
@@ -85,13 +100,17 @@ async def system_health(request: Request) -> SystemHealthResponse:
     provider = _path_provider(request)
     storage_ok = await _job_service(request).ping()
     models = await _model_registry(request).summary_status()
+    hardware = await _hardware(request).detect()
+    runtime = await _runtime(request).inspect()
     return SystemHealthResponse(
         api="ok",
         storage=ComponentStatus.OK if storage_ok else ComponentStatus.UNREACHABLE,
         models=models,
-        gpu=ComponentStatus.NOT_PROBED,
+        gpu=gpu_component_status(hardware),
+        container_runtime=runtime_component_status(available=runtime.available),
         promptpiper=_promptpiper_status(config),
         switchyard=await _switchyard_status(request, config),
+        suggested_profile=suggest_profile(hardware),
         data_root=str(config.resolved_data_root(provider)),
         profile=config.profile,
         local_only=config.local_only,

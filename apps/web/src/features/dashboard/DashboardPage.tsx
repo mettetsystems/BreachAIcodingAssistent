@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   getHealth,
   getSystemHealth,
@@ -61,7 +62,8 @@ export function DashboardPage() {
           <h2>Active job</h2>
           {active ? (
             <p>
-              {active.title} <span className="status warn">{active.status}</span>
+              <Link to={`/jobs/${encodeURIComponent(active.job_id)}`}>{active.title}</Link>{" "}
+              <span className="status warn">{active.status}</span>
             </p>
           ) : (
             <p className="placeholder">None.</p>
@@ -75,7 +77,8 @@ export function DashboardPage() {
             <ul>
               {jobs.slice(0, 5).map((job) => (
                 <li key={job.job_id}>
-                  {job.title} · {job.status}
+                  <Link to={`/jobs/${encodeURIComponent(job.job_id)}`}>{job.title}</Link> ·{" "}
+                  {job.status}
                 </li>
               ))}
             </ul>

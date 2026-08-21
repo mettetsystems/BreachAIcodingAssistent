@@ -18,12 +18,18 @@ SRC_PATHS = (
     ROOT / "packages" / "breach-workspace" / "src",
     ROOT / "packages" / "breach-context" / "src",
     ROOT / "packages" / "breach-execution" / "src",
+    ROOT / "packages" / "breach-orchestration" / "src",
+    ROOT / "packages" / "breach-agents" / "src",
+    ROOT / "packages" / "breach-hardware" / "src",
+    ROOT / "packages" / "breach-reporting" / "src",
     ROOT / "packages" / "breach-domain" / "src",
     ROOT / "adapters" / "filesystem" / "src",
     ROOT / "adapters" / "sqlite" / "src",
     ROOT / "adapters" / "promptpiper" / "src",
     ROOT / "adapters" / "openai_compatible" / "src",
     ROOT / "adapters" / "switchyard" / "src",
+    ROOT / "adapters" / "nvidia" / "src",
+    ROOT / "adapters" / "podman" / "src",
     ROOT / "apps" / "api" / "src",
 )
 for path in SRC_PATHS:

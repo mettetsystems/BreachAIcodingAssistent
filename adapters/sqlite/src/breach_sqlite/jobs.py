@@ -29,8 +29,8 @@ class SqliteJobRepository:
                     """
                     INSERT INTO jobs (
                         job_id, title, status, created_at, updated_at,
-                        workspace_id, paused_from, prompt_id, plan_json
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        workspace_id, paused_from, prompt_id, plan_json, orchestration_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(job_id) DO UPDATE SET
                         title = excluded.title,
                         status = excluded.status,
@@ -39,7 +39,8 @@ class SqliteJobRepository:
                         workspace_id = excluded.workspace_id,
                         paused_from = excluded.paused_from,
                         prompt_id = excluded.prompt_id,
-                        plan_json = excluded.plan_json
+                        plan_json = excluded.plan_json,
+                        orchestration_json = excluded.orchestration_json
                     """,
                     job_to_params(job),
                 )

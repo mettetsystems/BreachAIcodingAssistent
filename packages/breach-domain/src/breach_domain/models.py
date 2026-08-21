@@ -103,6 +103,16 @@ class Job(BaseModel):
     paused_from: JobStatus | None = None
     prompt_id: str | None = None
     plan: ExecutionPlan | None = None
+    task_states: dict[str, TaskStatus] = Field(default_factory=dict)
+    repair_counts: dict[str, int] = Field(default_factory=dict)
+
+    @field_validator("repair_counts")
+    @classmethod
+    def repair_counts_non_negative(cls, value: dict[str, int]) -> dict[str, int]:
+        negative = [key for key, count in value.items() if count < 0]
+        if negative:
+            raise ValueError(f"repair_counts must be >= 0: {negative}")
+        return value
 
 
 class AuditEvent(BaseModel):
@@ -115,6 +125,29 @@ class AuditEvent(BaseModel):
     job_id: str | None = None
     task_id: str | None = None
     payload: dict[str, Any] = Field(default_factory=dict)
+
+
+class GpuDevice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    index: int | None = Field(default=None, ge=0)
+    vram_mib: int | None = Field(default=None, ge=0)
+
+
+class HardwareProfile(BaseModel):
+    """Portable inventory. No NVIDIA, CUDA, or Podman types."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    architecture: str = Field(min_length=1)
+    cpu_model: str = Field(min_length=1)
+    cpu_cores: int = Field(ge=1)
+    ram_bytes: int = Field(ge=0)
+    disk_free_bytes: int = Field(ge=0)
+    gpus: list[GpuDevice] = Field(default_factory=list)
+    driver: str | None = None
+    container_engine: str | None = None
 
 
 class NetworkPolicy(BaseModel):

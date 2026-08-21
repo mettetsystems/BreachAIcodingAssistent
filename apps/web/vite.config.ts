@@ -11,6 +11,8 @@ export default defineConfig({
       "/jobs": "http://127.0.0.1:18780",
       "/prompts": "http://127.0.0.1:18780",
       "/models": "http://127.0.0.1:18780",
+      "/hardware": "http://127.0.0.1:18780",
+      "/config": "http://127.0.0.1:18780",
     },
   },
   preview: {

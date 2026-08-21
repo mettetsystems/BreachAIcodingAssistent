@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   canCreateWorkspace,
+  canOrchestrate,
   canPlan,
   createWorkspace,
   isActiveStatus,
   listJobs,
+  orchestrateJob,
+  pipelineMark,
   planJob,
   runJobTests,
+  subscribeJobEvents,
 } from "./jobs";
 
 describe("jobs client", () => {
@@ -75,5 +79,63 @@ describe("jobs client", () => {
     );
     const tests = await runJobTests("job-1", fetcher);
     expect(tests.result.passed).toBe(true);
+  });
+
+  it("orchestrates a planned job", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: "COMPLETED",
+          tasks: [{ task_id: "scaffold", status: "COMPLETED" }],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const result = await orchestrateJob("job-1", fetcher);
+    expect(result.status).toBe("COMPLETED");
+    expect(
+      canOrchestrate({
+        job_id: "job-1",
+        title: "Health API",
+        status: "PLAN_CREATED",
+        updated_at: "2026-08-20T00:00:00Z",
+      }),
+    ).toBe(true);
+  });
+
+  it("marks pipeline steps from job status", () => {
+    expect(pipelineMark("EXECUTING", "imported")).toBe("done");
+    expect(pipelineMark("EXECUTING", "executing")).toBe("active");
+    expect(pipelineMark("EXECUTING", "complete")).toBe("todo");
+  });
+
+  it("subscribes to SSE without a browser EventSource", () => {
+    const received: string[] = [];
+    const stream: {
+      onmessage: ((ev: MessageEvent) => void) | null;
+      close: () => void;
+    } = {
+      onmessage: null,
+      close() {
+        stream.onmessage = null;
+      },
+    };
+    const close = subscribeJobEvents(
+      "job-1",
+      (event) => {
+        received.push(event.event_type);
+      },
+      () => stream,
+    );
+    stream.onmessage?.({
+      data: JSON.stringify({
+        event_id: "e1",
+        event_type: "JOB_CREATED",
+        timestamp: "",
+        message: "created",
+      }),
+    } as MessageEvent);
+    expect(received).toEqual(["JOB_CREATED"]);
+    close();
   });
 });

@@ -7,6 +7,9 @@ requires-python = ">=3.12"
 dependencies = [
     "breach-config",
     "breach-filesystem",
+    "breach-hardware",
+    "breach-nvidia",
+    "breach-podman",
 ]
 
 [project.scripts]

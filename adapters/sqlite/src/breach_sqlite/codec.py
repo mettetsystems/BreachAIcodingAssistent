@@ -11,6 +11,7 @@ from breach_domain import (
     Job,
     JobStatus,
     RuntimeConfiguration,
+    TaskStatus,
 )
 
 
@@ -29,6 +30,20 @@ def job_from_row(row: Any) -> Job:
     paused_from = None
     if row["paused_from"]:
         paused_from = JobStatus(row["paused_from"])
+    task_states: dict[str, TaskStatus] = {}
+    repair_counts: dict[str, int] = {}
+    try:
+        raw_orchestration = row["orchestration_json"]
+    except (KeyError, IndexError):
+        raw_orchestration = None
+    if raw_orchestration:
+        body = json.loads(raw_orchestration)
+        task_states = {
+            key: TaskStatus(value) for key, value in (body.get("task_states") or {}).items()
+        }
+        repair_counts = {
+            key: int(value) for key, value in (body.get("repair_counts") or {}).items()
+        }
     return Job(
         job_id=row["job_id"],
         title=row["title"],
@@ -39,12 +54,20 @@ def job_from_row(row: Any) -> Job:
         paused_from=paused_from,
         prompt_id=row["prompt_id"],
         plan=plan,
+        task_states=task_states,
+        repair_counts=repair_counts,
     )
 
 
 def job_to_params(job: Job) -> tuple[object, ...]:
     plan_json = json.dumps(job.plan.model_dump(mode="json")) if job.plan else None
     paused_from = job.paused_from.value if job.paused_from is not None else None
+    orchestration_json = json.dumps(
+        {
+            "task_states": {key: value.value for key, value in job.task_states.items()},
+            "repair_counts": job.repair_counts,
+        }
+    )
     return (
         job.job_id,
         job.title,
@@ -55,6 +78,7 @@ def job_to_params(job: Job) -> tuple[object, ...]:
         paused_from,
         job.prompt_id,
         plan_json,
+        orchestration_json,
     )
 
 

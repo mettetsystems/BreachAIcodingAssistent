@@ -14,8 +14,10 @@ export type SystemHealthResponse = {
   storage: ComponentStatus;
   models: ComponentStatus;
   gpu: ComponentStatus;
+  container_runtime: ComponentStatus;
   promptpiper: ComponentStatus;
   switchyard: ComponentStatus;
+  suggested_profile: string;
   data_root: string;
   profile: string;
   local_only: boolean;

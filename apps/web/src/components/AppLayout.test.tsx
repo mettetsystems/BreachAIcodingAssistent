@@ -14,7 +14,7 @@ describe("AppLayout", () => {
         </Routes>
       </MemoryRouter>,
     );
-    for (const label of ["Dashboard", "New Work", "Jobs", "Models", "System", "Settings"]) {
+    for (const label of ["Dashboard", "New Work", "Jobs", "Models", "System", "Settings", "Reports"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
   });

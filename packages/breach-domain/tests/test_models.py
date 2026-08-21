@@ -149,6 +149,30 @@ def test_agent_assignment_and_audit_event() -> None:
     assert event.event_type is EventType.TASK_STARTED
 
 
+def test_hardware_profile_is_portable() -> None:
+    from breach_domain import GpuDevice, HardwareProfile
+
+    profile = HardwareProfile(
+        architecture="x86_64",
+        cpu_model="test-cpu",
+        cpu_cores=8,
+        ram_bytes=16,
+        disk_free_bytes=32,
+        gpus=[GpuDevice(name="mock-gpu", index=0, vram_mib=8192)],
+        driver="575.00",
+        container_engine="podman",
+    )
+    assert profile.gpus[0].name == "mock-gpu"
+    with pytest.raises(ValidationError):
+        HardwareProfile(
+            architecture="x86_64",
+            cpu_model="bad",
+            cpu_cores=0,
+            ram_bytes=0,
+            disk_free_bytes=0,
+        )
+
+
 def test_runtime_configuration_enforces_limits() -> None:
     with pytest.raises(ValidationError):
         RuntimeConfiguration(

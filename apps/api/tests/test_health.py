@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from breach_api.main import create_app
 from breach_config import AppConfig, MockPathProvider
 from breach_domain import ComponentStatus, RuntimeProfile
+from breach_hardware import MockContainerRuntime, MockHardwareProvider
 from breach_storage import (
     JobService,
     MemoryEventRepository,
@@ -30,6 +31,8 @@ def _client(tmp_path: Path) -> TestClient:
             MemoryEventRepository(),
             MemoryStorageHealth(),
         ),
+        hardware_provider=MockHardwareProvider(),
+        container_runtime=MockContainerRuntime(available=False),
     )
     return TestClient(app)
 
@@ -55,7 +58,9 @@ def test_system_health_uses_placeholders_and_data_root(tmp_path: Path) -> None:
     assert payload["api"] == "ok"
     assert payload["storage"] == ComponentStatus.OK.value
     assert payload["models"] == ComponentStatus.NOT_CONFIGURED.value
-    assert payload["gpu"] == ComponentStatus.NOT_PROBED.value
+    assert payload["gpu"] == ComponentStatus.NOT_CONFIGURED.value
+    assert payload["container_runtime"] == ComponentStatus.NOT_CONFIGURED.value
+    assert payload["suggested_profile"] == "cpu"
     assert payload["promptpiper"] == ComponentStatus.NOT_CONFIGURED.value
     assert payload["switchyard"] == ComponentStatus.NOT_CONFIGURED.value
     assert payload["coding_network"] == "disabled"

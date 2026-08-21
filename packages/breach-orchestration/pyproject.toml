@@ -1,0 +1,17 @@
+[project]
+name = "breach-orchestration"
+version = "0.1.0"
+description = "Deterministic task graph, scheduler, and retry policy for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-storage",
+    "breach-workspace",
+    "breach-models",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
