@@ -1,0 +1,14 @@
+[project]
+name = "breach-storage"
+version = "0.1.0"
+description = "BreachSDE persistence ports and job state service"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-events",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

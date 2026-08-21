@@ -1,0 +1,177 @@
+[project]
+name = "breach-sde"
+version = "0.1.0"
+description = "Local-first Software Development Environment"
+readme = "README.md"
+requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "types-PyYAML>=6.0",
+]
+
+[tool.uv.workspace]
+members = [
+    "packages/breach-domain",
+    "packages/breach-config",
+    "packages/breach-events",
+    "packages/breach-storage",
+    "packages/breach-prompts",
+    "packages/breach-models",
+    "packages/breach-planning",
+    "packages/breach-workspace",
+    "packages/breach-context",
+    "packages/breach-execution",
+    "packages/breach-cli",
+    "adapters/filesystem",
+    "adapters/sqlite",
+    "adapters/promptpiper",
+    "adapters/openai_compatible",
+    "adapters/switchyard",
+    "apps/api",
+]
+
+[tool.uv.sources]
+breach-domain = { workspace = true }
+breach-config = { workspace = true }
+breach-events = { workspace = true }
+breach-storage = { workspace = true }
+breach-prompts = { workspace = true }
+breach-models = { workspace = true }
+breach-planning = { workspace = true }
+breach-workspace = { workspace = true }
+breach-context = { workspace = true }
+breach-execution = { workspace = true }
+breach-cli = { workspace = true }
+breach-filesystem = { workspace = true }
+breach-sqlite = { workspace = true }
+breach-promptpiper = { workspace = true }
+breach-openai-compatible = { workspace = true }
+breach-switchyard = { workspace = true }
+breach-api = { workspace = true }
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = [
+    "packages/breach-domain/src",
+    "packages/breach-config/src",
+    "packages/breach-events/src",
+    "packages/breach-storage/src",
+    "packages/breach-prompts/src",
+    "packages/breach-models/src",
+    "packages/breach-planning/src",
+    "packages/breach-workspace/src",
+    "packages/breach-context/src",
+    "packages/breach-execution/src",
+    "packages/breach-cli/src",
+    "adapters/filesystem/src",
+    "adapters/sqlite/src",
+    "adapters/promptpiper/src",
+    "adapters/openai_compatible/src",
+    "adapters/switchyard/src",
+    "apps/api/src",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"apps/api/src/breach_api/routes/*.py" = ["B008"]
+"scripts/breachctl.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+explicit_package_bases = true
+mypy_path = [
+    "packages/breach-domain/src",
+    "packages/breach-config/src",
+    "packages/breach-events/src",
+    "packages/breach-storage/src",
+    "packages/breach-prompts/src",
+    "packages/breach-models/src",
+    "packages/breach-planning/src",
+    "packages/breach-workspace/src",
+    "packages/breach-context/src",
+    "packages/breach-execution/src",
+    "packages/breach-cli/src",
+    "adapters/filesystem/src",
+    "adapters/sqlite/src",
+    "adapters/promptpiper/src",
+    "adapters/openai_compatible/src",
+    "adapters/switchyard/src",
+    "apps/api/src",
+]
+packages = [
+    "breach_domain",
+    "breach_config",
+    "breach_events",
+    "breach_storage",
+    "breach_prompts",
+    "breach_models",
+    "breach_planning",
+    "breach_workspace",
+    "breach_context",
+    "breach_execution",
+    "breach_cli",
+    "breach_filesystem",
+    "breach_sqlite",
+    "breach_promptpiper",
+    "breach_openai_compatible",
+    "breach_switchyard",
+    "breach_api",
+]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "packages/breach-domain/tests",
+    "packages/breach-config/tests",
+    "packages/breach-events/tests",
+    "packages/breach-storage/tests",
+    "packages/breach-prompts/tests",
+    "packages/breach-models/tests",
+    "packages/breach-planning/tests",
+    "packages/breach-workspace/tests",
+    "packages/breach-context/tests",
+    "packages/breach-execution/tests",
+    "packages/breach-cli/tests",
+    "adapters/filesystem/tests",
+    "adapters/sqlite/tests",
+    "adapters/promptpiper/tests",
+    "adapters/openai_compatible/tests",
+    "adapters/switchyard/tests",
+    "apps/api/tests",
+    "tests",
+]
+pythonpath = [
+    "packages/breach-domain/src",
+    "packages/breach-config/src",
+    "packages/breach-events/src",
+    "packages/breach-storage/src",
+    "packages/breach-prompts/src",
+    "packages/breach-models/src",
+    "packages/breach-planning/src",
+    "packages/breach-workspace/src",
+    "packages/breach-context/src",
+    "packages/breach-execution/src",
+    "packages/breach-cli/src",
+    "adapters/filesystem/src",
+    "adapters/sqlite/src",
+    "adapters/promptpiper/src",
+    "adapters/openai_compatible/src",
+    "adapters/switchyard/src",
+    "apps/api/src",
+]
+asyncio_mode = "auto"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]

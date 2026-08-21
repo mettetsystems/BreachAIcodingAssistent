@@ -1,0 +1,17 @@
+[project]
+name = "breach-cli"
+version = "0.1.0"
+description = "Cross-platform BreachSDE CLI"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-config",
+    "breach-filesystem",
+]
+
+[project.scripts]
+breach = "breach_cli.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

@@ -1,0 +1,13 @@
+profile: external-endpoints
+local_only: false
+planning_mode: HYBRID
+models:
+  planner:
+    base_url: http://127.0.0.1:4000/v1
+    model: switchyard/classified
+    role: PLANNER
+  coder:
+    base_url: http://127.0.0.1:8000/v1
+    model: qwen-coder
+    role: CODER
+gpu_role_mapping: {}

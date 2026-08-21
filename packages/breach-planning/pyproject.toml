@@ -1,0 +1,17 @@
+[project]
+name = "breach-planning"
+version = "0.1.0"
+description = "PlanningRouter port that produces a validated ExecutionPlan"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-models",
+    "breach-prompts",
+    "breach-storage",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

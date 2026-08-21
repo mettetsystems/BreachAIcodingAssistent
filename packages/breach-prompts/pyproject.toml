@@ -1,0 +1,15 @@
+[project]
+name = "breach-prompts"
+version = "0.1.0"
+description = "Prompt ingest ports and local/manual PromptSource adapters"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

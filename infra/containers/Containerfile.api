@@ -1,0 +1,61 @@
+FROM docker.io/library/python:3.12-slim-bookworm
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    BREACH_API_HOST=0.0.0.0 \
+    BREACH_API_PORT=18780 \
+    BREACH_DATA_ROOT=/data \
+    BREACH_PROFILE=cpu
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin breach \
+    && mkdir -p /data \
+    && chown breach:breach /data
+
+COPY pyproject.toml README.md ./
+COPY packages/breach-domain packages/breach-domain
+COPY packages/breach-config packages/breach-config
+COPY packages/breach-events packages/breach-events
+COPY packages/breach-storage packages/breach-storage
+COPY packages/breach-prompts packages/breach-prompts
+COPY packages/breach-models packages/breach-models
+COPY packages/breach-planning packages/breach-planning
+COPY packages/breach-workspace packages/breach-workspace
+COPY packages/breach-context packages/breach-context
+COPY packages/breach-execution packages/breach-execution
+COPY adapters/filesystem adapters/filesystem
+COPY adapters/sqlite adapters/sqlite
+COPY adapters/promptpiper adapters/promptpiper
+COPY adapters/openai_compatible adapters/openai_compatible
+COPY adapters/switchyard adapters/switchyard
+COPY apps/api apps/api
+COPY infra/profiles infra/profiles
+
+RUN pip install --upgrade pip \
+    && pip install \
+        ./packages/breach-domain \
+        ./packages/breach-config \
+        ./packages/breach-events \
+        ./packages/breach-storage \
+        ./packages/breach-prompts \
+        ./packages/breach-models \
+        ./packages/breach-planning \
+        ./packages/breach-workspace \
+        ./packages/breach-context \
+        ./packages/breach-execution \
+        ./adapters/filesystem \
+        ./adapters/sqlite \
+        ./adapters/promptpiper \
+        ./adapters/openai_compatible \
+        ./adapters/switchyard \
+        ./apps/api
+
+USER breach
+EXPOSE 18780
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=5 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18780/health')"
+
+CMD ["uvicorn", "breach_api.main:app", "--host", "0.0.0.0", "--port", "18780"]

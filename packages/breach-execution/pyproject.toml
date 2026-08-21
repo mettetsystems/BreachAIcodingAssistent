@@ -1,0 +1,16 @@
+[project]
+name = "breach-execution"
+version = "0.1.0"
+description = "Allowlisted command runner, tests, timeouts, and patches for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-workspace",
+    "breach-storage",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

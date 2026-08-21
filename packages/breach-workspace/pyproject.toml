@@ -1,0 +1,14 @@
+[project]
+name = "breach-workspace"
+version = "0.1.0"
+description = "Isolated job workspaces, path safety, file tools, and snapshots"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-storage",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

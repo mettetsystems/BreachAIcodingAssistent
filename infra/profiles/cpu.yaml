@@ -1,0 +1,5 @@
+profile: cpu
+local_only: true
+planning_mode: LOCAL
+models: {}
+gpu_role_mapping: {}

@@ -1,0 +1,14 @@
+[project]
+name = "breach-filesystem"
+version = "0.1.0"
+description = "OS-aware filesystem path adapter for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-config",
+    "platformdirs>=4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

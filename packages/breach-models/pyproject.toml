@@ -1,0 +1,14 @@
+[project]
+name = "breach-models"
+version = "0.1.0"
+description = "Normalized ModelClient port and mock for BreachSDE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "pydantic>=2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

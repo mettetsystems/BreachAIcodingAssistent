@@ -1,0 +1,40 @@
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/containers/Containerfile.api
+    ports:
+      - "127.0.0.1:18780:18780"
+    environment:
+      BREACH_PROFILE: cpu
+      BREACH_LOCAL_ONLY: "true"
+      BREACH_DATA_ROOT: /data
+      BREACH_API_HOST: 0.0.0.0
+      BREACH_API_PORT: "18780"
+      BREACH_WEB_ORIGIN: http://127.0.0.1:18781
+    volumes:
+      - ../../.data:/data:Z
+    privileged: false
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18780/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 10s
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/containers/Containerfile.web
+    ports:
+      - "127.0.0.1:18781:8080"
+    privileged: false
+    depends_on:
+      api:
+        condition: service_healthy

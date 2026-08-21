@@ -1,0 +1,15 @@
+[project]
+name = "breach-sqlite"
+version = "0.1.0"
+description = "SQLite WAL adapter for BreachSDE storage ports"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "breach-domain",
+    "breach-storage",
+    "breach-prompts",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
