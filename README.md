@@ -52,8 +52,8 @@ API at `http://127.0.0.1:18780` (`/health`, `/jobs`, `/prompts`, `/models`, `/ha
 - **Coding roles never go through Switchyard.** Switchyard is hybrid planning classify/plan only.
 - Software default profile is **`cpu`**. Shipped YAML in `infra/profiles/`:
   - `cpu.yaml` — no model endpoints, empty GPU mapping
-  - `single-gpu.yaml` — all roles on one local endpoint
-  - `dual-nvidia.yaml` — RTX 2070 Super → classifier/orchestrator; RTX 5090 → planner/coder/reviewer
+  - `single-gpu.yaml` — all roles on one local endpoint (`:18783`)
+  - `dual-nvidia.yaml` — RTX 2070 Super → classifier/orchestrator (`:18782`); RTX 5090 → planner/coder/reviewer (`:18783`)
   - `external-endpoints.yaml` — remote OpenAI-compatible URLs
 - Hardware detection (`nvidia-smi`, CPU/RAM) may **suggest** a profile and concurrency. It does not change the configured profile or raise concurrency on its own.
 
@@ -71,8 +71,8 @@ API at `http://127.0.0.1:18780` (`/health`, `/jobs`, `/prompts`, `/models`, `/ha
 breach doctor   # Python, Node, optional Podman/NVIDIA; no GPU required
 breach build    # install Python packages, frontend deps
 breach test     # ruff, mypy, pytest, eslint, tsc, vitest, Vite build
-breach run      # API (optional --compose for Podman)
-breach stop
+breach run      # API + web UI (optional --compose for Podman)
+breach stop     # stop API + web UI
 breach status   # GET /health
 breach models
 breach config
@@ -99,8 +99,60 @@ python scripts/breachctl.py doctor
 python scripts/breachctl.py run
 ```
 
+`python scripts/breachctl.py run` starts both the API and the web UI. Stop them with `python scripts/breachctl.py stop`.
+
 - API: `http://127.0.0.1:18780/health`
-- Web (dev): `cd apps/web && npm run dev` → `http://127.0.0.1:18781`
+- Web UI: `http://127.0.0.1:18781`
+
+## Dual NVIDIA GPU profile
+
+Default software profile is **`cpu`** (no GPUs required). The reference dual-GPU workstation mapping lives in [`infra/profiles/dual-nvidia.yaml`](infra/profiles/dual-nvidia.yaml). Hardware detection may *suggest* this profile; it does not switch to it automatically.
+
+| GPU | Roles | OpenAI-compatible base URL |
+|---|---|---|
+| RTX 2070 Super | classifier, orchestrator | `http://127.0.0.1:18782/v1` |
+| RTX 5090 | planner, coder, reviewer | `http://127.0.0.1:18783/v1` |
+
+Breach does not start the model servers. Bind your local llama.cpp / vLLM (or other OpenAI-compatible) processes to those ports before running the API.
+
+**1. Enable the profile**
+
+```bash
+cp .env.example .env
+```
+
+Set in `.env`:
+
+```bash
+BREACH_PROFILE=dual-nvidia
+```
+
+Or for a single run without editing `.env`:
+
+```bash
+BREACH_PROFILE=dual-nvidia python scripts/breachctl.py run
+```
+
+**2. Start the two model endpoints**
+
+Bring up OpenAI-compatible HTTP servers on:
+
+- `127.0.0.1:18782` — orchestrator-class model (classifier + orchestrator)
+- `127.0.0.1:18783` — coder-class model (planner + coder + reviewer)
+
+Exact launch flags depend on your stack; Breach only requires `/v1` chat completions at those base URLs.
+
+**3. Build (once), then run and verify**
+
+```bash
+python scripts/breachctl.py build
+BREACH_PROFILE=dual-nvidia python scripts/breachctl.py run
+python scripts/breachctl.py doctor   # hardware inventory + suggested vs configured profile
+python scripts/breachctl.py models  # confirm role → endpoint mapping
+python scripts/breachctl.py config  # full resolved settings
+```
+
+Other profiles (`cpu`, `single-gpu`, `external-endpoints`) are documented under [`infra/profiles/`](infra/profiles/README.md). Single-GPU uses one endpoint at `http://127.0.0.1:18783/v1` for all roles.
 
 Job data default: OS documents directory + `BreachSDE/`. Override with `BREACH_DATA_ROOT`.
 

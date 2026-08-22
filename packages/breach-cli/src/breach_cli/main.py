@@ -4,13 +4,6 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from breach_cli.build import cmd_build
-from breach_cli.inspect import cmd_config, cmd_doctor, cmd_models
-from breach_cli.repo import RepoNotFoundError, require_repo_root
-from breach_cli.run import cmd_run, cmd_stop
-from breach_cli.status import cmd_status
-from breach_cli.testcmd import cmd_test
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="breach", description="BreachSDE portable CLI")
@@ -19,13 +12,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor", help="Check local prerequisites without requiring a GPU")
     sub.add_parser("build", help="Install Python packages and build the web app")
     sub.add_parser("test", help="Run lint, typecheck, unit tests, and frontend checks")
-    run_parser = sub.add_parser("run", help="Start the API")
+    run_parser = sub.add_parser("run", help="Start the API and web UI")
     run_parser.add_argument(
         "--compose",
         action="store_true",
         help="Start api+web with Podman compose",
     )
-    stop_parser = sub.add_parser("stop", help="Stop the API")
+    stop_parser = sub.add_parser("stop", help="Stop the API and web UI")
     stop_parser.add_argument("--compose", action="store_true", help="Stop compose stack")
     sub.add_parser("status", help="GET /health")
     sub.add_parser("models", help="Show configured model endpoints")
@@ -34,8 +27,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Command modules are imported lazily so `breach build` can bootstrap a fresh
+    # venv before third-party deps (PyYAML, platformdirs, …) are installed.
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
+
+    from breach_cli.repo import RepoNotFoundError, require_repo_root
+
     try:
         repo = require_repo_root()
     except RepoNotFoundError as exc:
@@ -44,20 +42,36 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     command = args.command
     if command == "doctor":
+        from breach_cli.inspect import cmd_doctor
+
         return cmd_doctor(repo)
     if command == "build":
+        from breach_cli.build import cmd_build
+
         return cmd_build(repo)
     if command == "test":
+        from breach_cli.testcmd import cmd_test
+
         return cmd_test(repo)
     if command == "run":
+        from breach_cli.run import cmd_run
+
         return cmd_run(repo, compose=args.compose)
     if command == "stop":
+        from breach_cli.run import cmd_stop
+
         return cmd_stop(repo, compose=args.compose)
     if command == "status":
+        from breach_cli.status import cmd_status
+
         return cmd_status(repo)
     if command == "models":
+        from breach_cli.inspect import cmd_models
+
         return cmd_models(repo)
     if command == "config":
+        from breach_cli.inspect import cmd_config
+
         return cmd_config(repo)
     parser.error(f"unknown command {command}")
     return 2

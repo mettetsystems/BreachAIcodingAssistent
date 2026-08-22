@@ -55,11 +55,11 @@ def test_dual_nvidia_profile_is_configuration_not_logic(tmp_path: Path) -> None:
 profile: dual-nvidia
 models:
   classifier:
-    base_url: http://127.0.0.1:8080/v1
+    base_url: http://127.0.0.1:18782/v1
     model: qwen-orchestrator
     role: CLASSIFIER
   coder:
-    base_url: http://127.0.0.1:8000/v1
+    base_url: http://127.0.0.1:18783/v1
     model: qwen-coder
     role: CODER
 gpu_role_mapping:

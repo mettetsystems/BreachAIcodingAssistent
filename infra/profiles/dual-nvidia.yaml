@@ -3,23 +3,23 @@ local_only: true
 planning_mode: LOCAL
 models:
   classifier:
-    base_url: http://127.0.0.1:8080/v1
+    base_url: http://127.0.0.1:18782/v1
     model: qwen-orchestrator
     role: CLASSIFIER
   orchestrator:
-    base_url: http://127.0.0.1:8080/v1
+    base_url: http://127.0.0.1:18782/v1
     model: qwen-orchestrator
     role: ORCHESTRATOR
   planner:
-    base_url: http://127.0.0.1:8000/v1
+    base_url: http://127.0.0.1:18783/v1
     model: qwen-coder
     role: PLANNER
   coder:
-    base_url: http://127.0.0.1:8000/v1
+    base_url: http://127.0.0.1:18783/v1
     model: qwen-coder
     role: CODER
   reviewer:
-    base_url: http://127.0.0.1:8000/v1
+    base_url: http://127.0.0.1:18783/v1
     model: qwen-coder
     role: REVIEWER
 gpu_role_mapping:

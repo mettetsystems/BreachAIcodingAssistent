@@ -35,7 +35,7 @@ def test_single_gpu_profile_is_one_endpoint_and_empty_mapping() -> None:
     )
     assert config.profile is RuntimeProfile.SINGLE_GPU
     urls = {endpoint.base_url for endpoint in config.models.values()}
-    assert urls == {"http://127.0.0.1:8000/v1"}
+    assert urls == {"http://127.0.0.1:18783/v1"}
     assert set(config.models) >= {"planner", "coder", "reviewer"}
     assert config.gpu_role_mapping == {}
 

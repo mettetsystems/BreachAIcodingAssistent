@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from breach_config import find_repo_root
+from breach_config.repo import find_repo_root
 
 SRC_RELATIVE = (
     Path("packages") / "breach-domain" / "src",

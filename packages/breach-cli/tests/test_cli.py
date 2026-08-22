@@ -27,6 +27,48 @@ def test_unknown_command_exits() -> None:
         main(["not-a-command"])
 
 
+def test_build_bootstrap_imports_without_third_party_deps() -> None:
+    """Fresh-venv `breach build` must load without PyYAML/platformdirs/pydantic."""
+    import builtins
+    import importlib
+    import sys
+
+    blocked = {
+        "yaml",
+        "platformdirs",
+        "pydantic",
+        "pydantic_settings",
+        "pydantic_core",
+    }
+    real_import = builtins.__import__
+
+    def guarded_import(name: str, globals=None, locals=None, fromlist=(), level=0):  # noqa: ANN001
+        root = name.split(".", 1)[0]
+        if root in blocked:
+            raise ModuleNotFoundError(name)
+        return real_import(name, globals, locals, fromlist, level)
+
+    def should_clear(mod: str) -> bool:
+        root = mod.split(".", 1)[0]
+        return root in blocked or root in {"breach_cli", "breach_config", "breach_domain"}
+
+    for mod in [name for name in list(sys.modules) if should_clear(name)]:
+        del sys.modules[mod]
+
+    builtins.__import__ = guarded_import
+    try:
+        main_mod = importlib.import_module("breach_cli.main")
+        build_mod = importlib.import_module("breach_cli.build")
+        repo_mod = importlib.import_module("breach_cli.repo")
+        assert callable(main_mod.main)
+        assert callable(build_mod.cmd_build)
+        assert repo_mod.require_repo_root() is not None
+        for name in blocked:
+            assert name not in sys.modules
+    finally:
+        builtins.__import__ = real_import
+
+
 def test_doctor_passes_without_gpu(capsys: pytest.CaptureFixture[str]) -> None:
     root = find_repo_root()
     assert root is not None

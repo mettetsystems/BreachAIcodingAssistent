@@ -7,7 +7,7 @@ models:
     model: switchyard/classified
     role: PLANNER
   coder:
-    base_url: http://127.0.0.1:8000/v1
+    base_url: http://127.0.0.1:18783/v1
     model: qwen-coder
     role: CODER
 gpu_role_mapping: {}
