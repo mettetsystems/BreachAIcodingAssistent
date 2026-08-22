@@ -11,6 +11,7 @@ export function NewWorkPage() {
   const [prompts, setPrompts] = useState<PromptSummary[]>([]);
   const [title, setTitle] = useState("Health API");
   const [optimized, setOptimized] = useState("");
+  const [queueOvernight, setQueueOvernight] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastJobId, setLastJobId] = useState<string | null>(null);
@@ -44,9 +45,13 @@ export function NewWorkPage() {
     setStatus(null);
     try {
       const created = await createManualPrompt(title, optimized);
-      const started = await startJobFromPrompt(created.prompt_id);
+      const started = await startJobFromPrompt(created.prompt_id, { queue: queueOvernight });
       setLastJobId(started.job.job_id);
-      setStatus(`Imported ${started.job.status} as ${started.job.job_id}`);
+      setStatus(
+        queueOvernight
+          ? `Queued ${started.job.status} as ${started.job.job_id}`
+          : `Imported ${started.job.status} as ${started.job.job_id}`,
+      );
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "import failed");
@@ -57,9 +62,13 @@ export function NewWorkPage() {
     setError(null);
     setStatus(null);
     try {
-      const started = await startJobFromPrompt(promptId);
+      const started = await startJobFromPrompt(promptId, { queue: queueOvernight });
       setLastJobId(started.job.job_id);
-      setStatus(`Imported ${started.job.status} as ${started.job.job_id}`);
+      setStatus(
+        queueOvernight
+          ? `Queued ${started.job.status} as ${started.job.job_id}`
+          : `Imported ${started.job.status} as ${started.job.job_id}`,
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "import failed");
     }
@@ -96,6 +105,15 @@ export function NewWorkPage() {
           onChange={(event) => setOptimized(event.target.value)}
           placeholder="Paste optimized_prompt.md or write the request here."
         />
+        <label htmlFor="queue-overnight">
+          <input
+            id="queue-overnight"
+            type="checkbox"
+            checked={queueOvernight}
+            onChange={(event) => setQueueOvernight(event.target.checked)}
+          />{" "}
+          Queue for overnight run
+        </label>
         <button className="primary" type="submit">
           Import and create job
         </button>
@@ -112,7 +130,7 @@ export function NewWorkPage() {
               <p className="status warn">{prompt.source}</p>
               <p className="placeholder">{prompt.prompt_id}</p>
               <button type="button" className="primary" onClick={() => onStartExisting(prompt.prompt_id)}>
-                Start job
+                {queueOvernight ? "Queue job" : "Start job"}
               </button>
             </article>
           ))}

@@ -20,3 +20,7 @@ class ImportPromptRequest(BaseModel):
 class StartedJobResponse(BaseModel):
     job: Job
     prompt: ImportedPrompt
+
+
+class StartJobRequest(BaseModel):
+    queue: bool = False

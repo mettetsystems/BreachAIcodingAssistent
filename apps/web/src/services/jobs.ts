@@ -8,6 +8,11 @@ export type JobSummary = {
   plan?: { summary: string; tasks: { task_id: string; title: string }[] } | null;
   task_states?: Record<string, string>;
   repair_counts?: Record<string, number>;
+  queued_at?: string | null;
+  auto_run?: boolean;
+  session_id?: string | null;
+  parent_job_id?: string | null;
+  iteration?: number;
 };
 
 export type AuditEvent = {
@@ -34,6 +39,7 @@ const REACHED: Record<(typeof PIPELINE_STEPS)[number]["id"], string[]> = {
   imported: [
     "PROMPT_IMPORTED",
     "VALIDATED",
+    "QUEUED",
     "PLANNING",
     "PLAN_CREATED",
     "ORCHESTRATING",
@@ -160,7 +166,51 @@ export function canCreateWorkspace(job: JobSummary): boolean {
 }
 
 export function canOrchestrate(job: JobSummary): boolean {
-  return job.status === "PLAN_CREATED";
+  if (job.status === "PLAN_CREATED") {
+    return true;
+  }
+  if (job.status === "PAUSED" && job.paused_from) {
+    return [
+      "PLAN_CREATED",
+      "ORCHESTRATING",
+      "EXECUTING",
+      "VERIFYING",
+      "REPAIRING",
+    ].includes(job.paused_from);
+  }
+  return ["ORCHESTRATING", "EXECUTING", "VERIFYING", "REPAIRING"].includes(job.status);
+}
+
+export function canEnqueue(job: JobSummary): boolean {
+  return ["PROMPT_IMPORTED", "VALIDATED", "PLAN_CREATED"].includes(job.status);
+}
+
+export function canDequeue(job: JobSummary): boolean {
+  return job.status === "QUEUED";
+}
+
+export async function listQueue(fetcher: typeof fetch = fetch): Promise<JobSummary[]> {
+  const response = await fetcher("/queue");
+  if (!response.ok) {
+    throw new Error(`queue failed: ${response.status}`);
+  }
+  return (await response.json()) as JobSummary[];
+}
+
+export async function enqueueJob(jobId: string, fetcher: typeof fetch = fetch): Promise<JobSummary> {
+  const response = await fetcher(`/jobs/${encodeURIComponent(jobId)}/queue`, { method: "POST" });
+  if (!response.ok) {
+    throw new Error(`enqueue failed: ${response.status}`);
+  }
+  return (await response.json()) as JobSummary;
+}
+
+export async function dequeueJob(jobId: string, fetcher: typeof fetch = fetch): Promise<JobSummary> {
+  const response = await fetcher(`/jobs/${encodeURIComponent(jobId)}/queue`, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(`dequeue failed: ${response.status}`);
+  }
+  return (await response.json()) as JobSummary;
 }
 
 export async function orchestrateJob(

@@ -105,6 +105,11 @@ class Job(BaseModel):
     plan: ExecutionPlan | None = None
     task_states: dict[str, TaskStatus] = Field(default_factory=dict)
     repair_counts: dict[str, int] = Field(default_factory=dict)
+    queued_at: datetime | None = None
+    auto_run: bool = False
+    session_id: str | None = None
+    parent_job_id: str | None = None
+    iteration: int = Field(default=1, ge=1)
 
     @field_validator("repair_counts")
     @classmethod
@@ -113,6 +118,20 @@ class Job(BaseModel):
         if negative:
             raise ValueError(f"repair_counts must be >= 0: {negative}")
         return value
+
+
+class CodingSession(BaseModel):
+    """Durable local coding session spanning one or more job iterations."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    created_at: datetime
+    updated_at: datetime
+    latest_job_id: str | None = None
+    iteration_count: int = Field(default=0, ge=0)
+    archived: bool = False
 
 
 class AuditEvent(BaseModel):

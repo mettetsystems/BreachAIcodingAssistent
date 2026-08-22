@@ -48,7 +48,13 @@ def test_create_list_and_transition_job(tmp_path: Path) -> None:
     assert moved.json()["status"] == JobStatus.PROMPT_IMPORTED.value
     events = client.get(f"/jobs/{job_id}/events")
     assert events.status_code == 200
-    assert len(events.json()) == 2
+    types = [event["event_type"] for event in events.json()]
+    assert "JOB_CREATED" in types
+    assert "SESSION_CREATED" in types
+    assert "PROMPT_IMPORTED" in types or any(
+        event["event_type"] == "JOB_STATUS_CHANGED" for event in events.json()
+    )
+    assert len(events.json()) >= 3
 
 
 def test_illegal_transition_conflict(tmp_path: Path) -> None:

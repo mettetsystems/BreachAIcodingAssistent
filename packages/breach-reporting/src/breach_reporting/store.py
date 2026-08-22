@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from breach_reporting.handoff import HANDOFF_FILENAME
 from breach_reporting.schemas import MANIFEST_FILENAME, REPORT_FILENAME, JobReportInput
 from breach_workspace.paths import WorkspaceLayout
 
@@ -31,8 +32,22 @@ def write_report_artifacts(
     return {"report": report_path, "manifest": manifest_path}
 
 
+def write_handoff_artifact(layout: WorkspaceLayout, markdown: str) -> Path:
+    layout.artifacts.mkdir(parents=True, exist_ok=True)
+    path = layout.artifacts / HANDOFF_FILENAME
+    path.write_text(markdown, encoding="utf-8")
+    return path
+
+
 def read_report(layout: WorkspaceLayout) -> str | None:
     path = layout.artifacts / REPORT_FILENAME
+    if not path.is_file():
+        return None
+    return path.read_text(encoding="utf-8")
+
+
+def read_handoff(layout: WorkspaceLayout) -> str | None:
+    path = layout.artifacts / HANDOFF_FILENAME
     if not path.is_file():
         return None
     return path.read_text(encoding="utf-8")

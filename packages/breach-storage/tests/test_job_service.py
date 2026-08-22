@@ -90,3 +90,44 @@ async def test_import_prompt_sets_prompt_id_and_event(service: JobService) -> No
     events = await service.list_events("job-1")
     assert events[-1].event_type is EventType.PROMPT_IMPORTED
     assert events[-1].payload["prompt_id"] == "health-api-abcd1234"
+
+
+@pytest.mark.asyncio
+async def test_enqueue_claim_fifo_and_remove(service: JobService) -> None:
+    first = await service.create_job("First", job_id="job-1")
+    second = await service.create_job("Second", job_id="job-2")
+    await service.import_prompt(first.job_id, "p1")
+    await service.import_prompt(second.job_id, "p2")
+    await service.enqueue("job-1")
+    await service.enqueue("job-2")
+    queue = await service.list_queue()
+    assert [job.job_id for job in queue] == ["job-1", "job-2"]
+    claimed = await service.claim_next()
+    assert claimed is not None
+    assert claimed.job_id == "job-1"
+    assert claimed.status is JobStatus.VALIDATED
+    assert claimed.auto_run is True
+    remaining = await service.list_queue()
+    assert [job.job_id for job in remaining] == ["job-2"]
+    removed = await service.remove_from_queue("job-2")
+    assert removed.status is JobStatus.VALIDATED
+    assert removed.auto_run is False
+    assert await service.list_queue() == []
+
+
+@pytest.mark.asyncio
+async def test_requeue_auto_run_paused(service: JobService) -> None:
+    await service.create_job("Overnight", job_id="job-1")
+    await service.import_prompt("job-1", "p1")
+    await service.enqueue("job-1")
+    claimed = await service.claim_next()
+    assert claimed is not None
+    await service.transition("job-1", JobStatus.PLANNING)
+    await service.transition("job-1", JobStatus.PLAN_CREATED)
+    await service.transition("job-1", JobStatus.ORCHESTRATING)
+    recovered = await service.recover_in_flight()
+    assert recovered[0].status is JobStatus.PAUSED
+    assert recovered[0].auto_run is True
+    requeued = await service.requeue_auto_run_paused()
+    assert len(requeued) == 1
+    assert requeued[0].status is JobStatus.QUEUED

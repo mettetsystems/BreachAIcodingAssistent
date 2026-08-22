@@ -2,7 +2,7 @@ from typing import cast
 
 from fastapi import APIRouter, HTTPException, Request
 
-from breach_api.schemas.prompts import ManualPromptRequest, StartedJobResponse
+from breach_api.schemas.prompts import ManualPromptRequest, StartedJobResponse, StartJobRequest
 from breach_prompts import (
     ImportedPrompt,
     PromptNotFoundError,
@@ -15,6 +15,7 @@ from breach_prompts import (
 )
 from breach_prompts.protocol import PromptRepository
 from breach_storage import JobService
+from breach_storage.session_service import SessionService
 
 router = APIRouter(prefix="/prompts", tags=["prompts"])
 
@@ -29,6 +30,10 @@ def _store(request: Request) -> PromptRepository:
 
 def _jobs(request: Request) -> JobService:
     return cast(JobService, request.app.state.job_service)
+
+
+def _sessions(request: Request) -> SessionService:
+    return cast(SessionService, request.app.state.session_service)
 
 
 def _not_found(exc: PromptNotFoundError) -> HTTPException:
@@ -73,7 +78,12 @@ async def get_prompt(request: Request, prompt_id: str) -> ImportedPrompt:
 
 
 @router.post("/{prompt_id}/jobs", response_model=StartedJobResponse)
-async def start_job_from_prompt(request: Request, prompt_id: str) -> StartedJobResponse:
+async def start_job_from_prompt(
+    request: Request,
+    prompt_id: str,
+    body: StartJobRequest | None = None,
+) -> StartedJobResponse:
+    options = body or StartJobRequest()
     try:
         imported = await _source(request).get_prompt(prompt_id)
     except PromptNotFoundError as exc:
@@ -85,4 +95,7 @@ async def start_job_from_prompt(request: Request, prompt_id: str) -> StartedJobR
     await _store(request).save(imported)
     job = await _jobs(request).create_job(imported.title)
     job = await _jobs(request).import_prompt(job.job_id, imported.prompt_id)
+    _, job = await _sessions(request).ensure_for_job(job)
+    if options.queue:
+        job = await _jobs(request).enqueue(job.job_id)
     return StartedJobResponse(job=job, prompt=imported)

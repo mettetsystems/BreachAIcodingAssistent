@@ -37,14 +37,14 @@ Web shell at `http://127.0.0.1:18781`:
 |---|---|
 | **Dashboard** | Health, recent jobs, entry into new work |
 | **New Work** | Import or paste a prompt and start a job |
-| **Jobs** | List jobs; open a job’s pipeline |
-| **Job** | Pipeline, current task, agents, files, tests, live SSE audit events, pause/resume/cancel |
+| **Jobs** | List jobs; overnight queue backlog; open a job’s pipeline |
+| **Job** | Pipeline, queue/dequeue, current task, agents, files, tests, live SSE audit events, pause/resume/cancel |
 | **Models** | Configured OpenAI-compatible endpoints and GPU role mapping |
 | **System** | CPU, RAM, disk, GPUs (`nvidia-smi` when present), container runtime, suggested profile |
 | **Settings** | Local-only, planning mode, network policy, concurrency (detection never raises your cap) |
 | **Reports** | Generated `BREACH_REPORT.md` for a completed job |
 
-API at `http://127.0.0.1:18780` (`/health`, `/jobs`, `/prompts`, `/models`, `/hardware`, `/config`, workspace, execute, orchestrate, agents, SSE, reports).
+API at `http://127.0.0.1:18780` (`/health`, `/jobs`, `/queue`, `/prompts`, `/models`, `/hardware`, `/config`, workspace, execute, orchestrate, agents, SSE, reports).
 
 ### Models and hardware
 
@@ -103,6 +103,19 @@ python scripts/breachctl.py run
 
 - API: `http://127.0.0.1:18780/health`
 - Web UI: `http://127.0.0.1:18781`
+
+## Overnight job queue
+
+While the API is running, a background worker drains a FIFO overnight queue (default **one job at a time**; override with `BREACH_MAX_JOB_CONCURRENCY`).
+
+1. In **New Work**, check **Queue for overnight run**, or open a job and click **Queue overnight**.
+2. Or via API: `POST /prompts/{id}/jobs` with `{"queue": true}`, or `POST /jobs/{id}/queue`.
+3. Leave `python scripts/breachctl.py run` up. The worker plans (if needed) then orchestrates each queued job.
+4. Watch backlog on the Jobs page or `GET /queue`. Remove a waiting job with **Remove from queue** / `DELETE /jobs/{id}/queue`.
+
+On API restart, in-flight jobs are paused; overnight (`auto_run`) jobs are re-queued so the worker can continue. Interactive plan/orchestrate on a single job still works as before.
+
+A thin localhost MCP server (agent facade over these APIs) is documented in [`docs/mcp.md`](docs/mcp.md) as a follow-up—not required for the queue itself.
 
 ## Dual NVIDIA GPU profile
 

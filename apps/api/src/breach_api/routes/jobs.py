@@ -53,7 +53,11 @@ def _not_found(exc: JobNotFoundError) -> HTTPException:
 
 @router.post("", response_model=Job)
 async def create_job(request: Request, body: CreateJobRequest) -> Job:
-    return await _service(request).create_job(body.title)
+    job = await _service(request).create_job(body.title)
+    sessions = getattr(request.app.state, "session_service", None)
+    if sessions is not None:
+        _, job = await sessions.ensure_for_job(job)
+    return job
 
 
 @router.get("", response_model=list[Job])

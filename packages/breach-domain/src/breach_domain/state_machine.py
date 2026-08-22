@@ -5,10 +5,28 @@ ALLOWED_TRANSITIONS: dict[JobStatus, frozenset[JobStatus]] = {
         {JobStatus.PROMPT_IMPORTED, JobStatus.CANCELLED, JobStatus.FAILED}
     ),
     JobStatus.PROMPT_IMPORTED: frozenset(
-        {JobStatus.VALIDATED, JobStatus.CANCELLED, JobStatus.FAILED}
+        {
+            JobStatus.VALIDATED,
+            JobStatus.QUEUED,
+            JobStatus.CANCELLED,
+            JobStatus.FAILED,
+        }
     ),
     JobStatus.VALIDATED: frozenset(
-        {JobStatus.PLANNING, JobStatus.CANCELLED, JobStatus.FAILED}
+        {
+            JobStatus.PLANNING,
+            JobStatus.QUEUED,
+            JobStatus.CANCELLED,
+            JobStatus.FAILED,
+        }
+    ),
+    JobStatus.QUEUED: frozenset(
+        {
+            JobStatus.VALIDATED,
+            JobStatus.PLAN_CREATED,
+            JobStatus.CANCELLED,
+            JobStatus.FAILED,
+        }
     ),
     JobStatus.PLANNING: frozenset(
         {
@@ -21,6 +39,7 @@ ALLOWED_TRANSITIONS: dict[JobStatus, frozenset[JobStatus]] = {
     JobStatus.PLAN_CREATED: frozenset(
         {
             JobStatus.ORCHESTRATING,
+            JobStatus.QUEUED,
             JobStatus.PAUSED,
             JobStatus.CANCELLED,
             JobStatus.FAILED,
@@ -69,6 +88,7 @@ ALLOWED_TRANSITIONS: dict[JobStatus, frozenset[JobStatus]] = {
             JobStatus.EXECUTING,
             JobStatus.VERIFYING,
             JobStatus.REPAIRING,
+            JobStatus.QUEUED,
             JobStatus.CANCELLED,
         }
     ),

@@ -6,6 +6,7 @@ from typing import Any
 
 from breach_domain import (
     AuditEvent,
+    CodingSession,
     EventType,
     ExecutionPlan,
     Job,
@@ -23,6 +24,14 @@ def dump_datetime(value: datetime) -> str:
     return value.isoformat()
 
 
+def _row_get(row: Any, key: str, default: Any = None) -> Any:
+    try:
+        value = row[key]
+    except (KeyError, IndexError):
+        return default
+    return default if value is None else value
+
+
 def job_from_row(row: Any) -> Job:
     plan = None
     if row["plan_json"]:
@@ -32,10 +41,7 @@ def job_from_row(row: Any) -> Job:
         paused_from = JobStatus(row["paused_from"])
     task_states: dict[str, TaskStatus] = {}
     repair_counts: dict[str, int] = {}
-    try:
-        raw_orchestration = row["orchestration_json"]
-    except (KeyError, IndexError):
-        raw_orchestration = None
+    raw_orchestration = _row_get(row, "orchestration_json")
     if raw_orchestration:
         body = json.loads(raw_orchestration)
         task_states = {
@@ -44,6 +50,12 @@ def job_from_row(row: Any) -> Job:
         repair_counts = {
             key: int(value) for key, value in (body.get("repair_counts") or {}).items()
         }
+    queued_at = None
+    raw_queued = _row_get(row, "queued_at")
+    if raw_queued:
+        queued_at = parse_datetime(raw_queued)
+    auto_run = bool(int(_row_get(row, "auto_run", 0) or 0))
+    iteration = int(_row_get(row, "iteration", 1) or 1)
     return Job(
         job_id=row["job_id"],
         title=row["title"],
@@ -56,6 +68,11 @@ def job_from_row(row: Any) -> Job:
         plan=plan,
         task_states=task_states,
         repair_counts=repair_counts,
+        queued_at=queued_at,
+        auto_run=auto_run,
+        session_id=_row_get(row, "session_id"),
+        parent_job_id=_row_get(row, "parent_job_id"),
+        iteration=iteration,
     )
 
 
@@ -68,6 +85,7 @@ def job_to_params(job: Job) -> tuple[object, ...]:
             "repair_counts": job.repair_counts,
         }
     )
+    queued_at = dump_datetime(job.queued_at) if job.queued_at is not None else None
     return (
         job.job_id,
         job.title,
@@ -79,6 +97,35 @@ def job_to_params(job: Job) -> tuple[object, ...]:
         job.prompt_id,
         plan_json,
         orchestration_json,
+        queued_at,
+        1 if job.auto_run else 0,
+        job.session_id,
+        job.parent_job_id,
+        job.iteration,
+    )
+
+
+def session_from_row(row: Any) -> CodingSession:
+    return CodingSession(
+        session_id=row["session_id"],
+        title=row["title"],
+        created_at=parse_datetime(row["created_at"]),
+        updated_at=parse_datetime(row["updated_at"]),
+        latest_job_id=row["latest_job_id"],
+        iteration_count=int(row["iteration_count"] or 0),
+        archived=bool(int(row["archived"] or 0)),
+    )
+
+
+def session_to_params(session: CodingSession) -> tuple[object, ...]:
+    return (
+        session.session_id,
+        session.title,
+        dump_datetime(session.created_at),
+        dump_datetime(session.updated_at),
+        session.latest_job_id,
+        session.iteration_count,
+        1 if session.archived else 0,
     )
 
 

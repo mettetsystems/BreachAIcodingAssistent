@@ -18,20 +18,24 @@ from breach_api.routes.jobs import router as jobs_router
 from breach_api.routes.models import router as models_router
 from breach_api.routes.orchestration import router as orchestration_router
 from breach_api.routes.prompts import router as prompts_router
+from breach_api.routes.queue import router as queue_router
 from breach_api.routes.reports import router as reports_router
+from breach_api.routes.sessions import router as sessions_router
 from breach_api.routes.settings import router as settings_router
 from breach_api.routes.workspace import router as workspace_router
+from breach_api.session_ops import write_handoff_if_complete
 from breach_config import AppConfig, PathProvider, jobs_root, load_app_config, sqlite_path
 from breach_execution import ExecutionService, HostCommandRunner
 from breach_filesystem import PlatformPathProvider
 from breach_hardware import ContainerRuntime, HardwareProvider
 from breach_models import ModelRegistry
 from breach_orchestration import Orchestrator
+from breach_orchestration.queue_worker import OvernightQueueWorker
 from breach_planning import PlanningRouter
 from breach_prompts import ManualPromptSource, PromptSource
 from breach_prompts.protocol import PromptRepository
 from breach_sqlite import SqliteStores, open_sqlite_stores
-from breach_storage import JobService
+from breach_storage import JobService, MemorySessionRepository, SessionService
 from breach_switchyard import SwitchyardClient
 from breach_workspace import WorkspaceService
 
@@ -44,7 +48,13 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     if configuration is not None:
         await configuration.save_runtime(config.to_runtime_configuration())
     await service.recover_in_flight()
+    await service.requeue_auto_run_paused()
+    worker = getattr(app.state, "queue_worker", None)
+    if worker is not None:
+        worker.start()
     yield
+    if worker is not None:
+        await worker.stop()
     closer = getattr(app.state, "close_storage", None)
     if callable(closer):
         closer()
@@ -66,6 +76,7 @@ def create_app(
     config: AppConfig | None = None,
     path_provider: PathProvider | None = None,
     job_service: JobService | None = None,
+    session_service: SessionService | None = None,
     prompt_source: PromptSource | None = None,
     prompt_store: PromptRepository | None = None,
     model_registry: ModelRegistry | None = None,
@@ -89,8 +100,12 @@ def create_app(
         close_storage = stores.close
         if prompt_store is None:
             prompt_store = stores.prompts
+        if session_service is None:
+            session_service = stores.session_service(job_service)
     if prompt_store is None:
         prompt_store = ManualPromptSource()
+    if session_service is None:
+        session_service = SessionService(MemorySessionRepository(), job_service)
     if prompt_source is None:
         prompt_source = build_prompt_source(resolved, prompt_store)
     if model_registry is None:
@@ -124,6 +139,26 @@ def create_app(
         container_runtime,
     )
 
+    async def _after_queue_job(job_id: str) -> None:
+        await write_handoff_if_complete(
+            jobs=job_service,
+            sessions=session_service,
+            workspaces=workspace_service,
+            prompts=prompt_store,
+            job_id=job_id,
+        )
+
+    queue_worker: OvernightQueueWorker | None = OvernightQueueWorker(
+        job_service,
+        prompt_store,
+        planning_router,
+        orchestrator,
+        max_job_concurrency=resolved.max_job_concurrency,
+        after_job=_after_queue_job,
+    )
+    if not resolved.queue_worker_enabled:
+        queue_worker = None
+
     app = FastAPI(title="BreachSDE API", version="0.1.0", lifespan=_lifespan)
     app.add_middleware(
         CORSMiddleware,
@@ -135,6 +170,7 @@ def create_app(
     app.state.config = resolved
     app.state.path_provider = provider
     app.state.job_service = job_service
+    app.state.session_service = session_service
     app.state.prompt_source = prompt_source
     app.state.prompt_store = prompt_store
     app.state.model_registry = model_registry
@@ -147,8 +183,11 @@ def create_app(
     app.state.container_runtime = container_runtime
     app.state.configuration = configuration
     app.state.close_storage = close_storage
+    app.state.queue_worker = queue_worker
     app.include_router(health_router)
     app.include_router(jobs_router)
+    app.include_router(sessions_router)
+    app.include_router(queue_router)
     app.include_router(workspace_router)
     app.include_router(execute_router)
     app.include_router(orchestration_router)

@@ -96,6 +96,8 @@ class Orchestrator:
             job = await self._jobs.get(job_id)
             if job.status is JobStatus.CANCELLED:
                 return job
+            if job.status is JobStatus.PAUSED:
+                return job
             states = graph.initial_states() | dict(job.task_states)
             repairs = dict(job.repair_counts)
 
@@ -123,10 +125,20 @@ class Orchestrator:
                     job_id, JobStatus.FAILED, message="orchestrator deadlock"
                 )
 
+            job = await self._jobs.get(job_id)
+            if job.status is JobStatus.CANCELLED:
+                return job
+            if job.status is JobStatus.PAUSED:
+                return job
+
             await self._enter_executing(job_id)
             outcomes = await self._run_batch(job_id, batch, states)
             job = await self._apply_outcomes(job_id, states, repairs, outcomes)
             if job.status is JobStatus.FAILED:
+                return job
+            if job.status is JobStatus.CANCELLED:
+                return job
+            if job.status is JobStatus.PAUSED:
                 return job
 
     async def _prepare(self, job_id: str) -> Job:

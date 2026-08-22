@@ -58,6 +58,20 @@ class WorkspaceService:
         shutil.copytree(layout.project, destination)
         return destination
 
+    def seed_project_from(self, *, source_job_id: str, destination_job_id: str) -> Workspace:
+        """Copy prior iteration project/ into a new job workspace."""
+        source = self.get(source_job_id)
+        destination = self.create(destination_job_id)
+        source_layout = self.layout(source)
+        dest_layout = self.layout(destination)
+        if dest_layout.project.exists():
+            shutil.rmtree(dest_layout.project)
+        if source_layout.project.is_dir():
+            shutil.copytree(source_layout.project, dest_layout.project)
+        else:
+            dest_layout.project.mkdir(parents=True, exist_ok=True)
+        return destination
+
     def list_snapshots(self, workspace: Workspace) -> list[str]:
         layout = self.layout(workspace)
         if not layout.snapshots.is_dir():

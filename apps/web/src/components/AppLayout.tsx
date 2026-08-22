@@ -3,9 +3,11 @@ import { NavLink, Outlet } from "react-router-dom";
 const LINKS = [
   { to: "/", label: "Dashboard" },
   { to: "/new", label: "New Work" },
+  { to: "/sessions", label: "Sessions" },
   { to: "/jobs", label: "Jobs" },
   { to: "/models", label: "Models" },
   { to: "/system", label: "System" },
+  { to: "/diagnostics", label: "Diagnostics" },
   { to: "/settings", label: "Settings" },
   { to: "/reports", label: "Reports" },
 ];

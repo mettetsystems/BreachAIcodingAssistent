@@ -46,10 +46,15 @@ export async function createManualPrompt(
 
 export async function startJobFromPrompt(
   promptId: string,
-  fetcher: typeof fetch = fetch,
+  optionsOrFetcher: { queue?: boolean } | typeof fetch = {},
+  maybeFetcher: typeof fetch = fetch,
 ): Promise<StartedJob> {
+  const options = typeof optionsOrFetcher === "function" ? {} : optionsOrFetcher;
+  const fetcher = typeof optionsOrFetcher === "function" ? optionsOrFetcher : maybeFetcher;
   const response = await fetcher(`/prompts/${encodeURIComponent(promptId)}/jobs`, {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ queue: Boolean(options.queue) }),
   });
   if (!response.ok) {
     throw new Error(`start job failed: ${response.status}`);

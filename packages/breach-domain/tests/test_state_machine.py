@@ -33,3 +33,12 @@ def test_repair_loop_is_bounded_by_workflow_not_state() -> None:
     assert JobStateMachine.can_transition(JobStatus.VERIFYING, JobStatus.REPAIRING)
     assert JobStateMachine.can_transition(JobStatus.REPAIRING, JobStatus.EXECUTING)
     assert JobStateMachine.can_transition(JobStatus.REPAIRING, JobStatus.VERIFYING)
+
+
+def test_queue_transitions_for_overnight_runs() -> None:
+    assert JobStateMachine.can_transition(JobStatus.PROMPT_IMPORTED, JobStatus.QUEUED)
+    assert JobStateMachine.can_transition(JobStatus.VALIDATED, JobStatus.QUEUED)
+    assert JobStateMachine.can_transition(JobStatus.PLAN_CREATED, JobStatus.QUEUED)
+    assert JobStateMachine.can_transition(JobStatus.QUEUED, JobStatus.VALIDATED)
+    assert JobStateMachine.can_transition(JobStatus.QUEUED, JobStatus.PLAN_CREATED)
+    assert JobStateMachine.can_transition(JobStatus.PAUSED, JobStatus.QUEUED)

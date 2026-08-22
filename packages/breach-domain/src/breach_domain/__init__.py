@@ -11,6 +11,7 @@ from breach_domain.enums import (
 from breach_domain.models import (
     AgentAssignment,
     AuditEvent,
+    CodingSession,
     ExecutionPlan,
     ExecutionTask,
     GpuDevice,
@@ -30,6 +31,7 @@ __all__ = [
     "GOLDEN_PATH",
     "AgentAssignment",
     "AuditEvent",
+    "CodingSession",
     "ComponentStatus",
     "EventType",
     "ExecutionPlan",

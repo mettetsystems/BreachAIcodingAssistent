@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   canCancel,
+  canDequeue,
+  canEnqueue,
   canOrchestrate,
   canPause,
   canPlan,
   canResume,
   cancelJob,
+  dequeueJob,
   effectivePipelineStatus,
+  enqueueJob,
   getJob,
   getOrchestration,
   getWorkspaceFiles,
@@ -115,6 +119,8 @@ export function JobPage() {
       <p className="lede">
         {job.job_id} · <span className="status warn">{job.status}</span>
         {job.paused_from ? ` (from ${job.paused_from})` : ""}
+        {job.session_id ? ` · session ${job.session_id}` : ""}
+        {job.iteration ? ` · iteration ${job.iteration}` : ""}
       </p>
       {error ? <p className="placeholder">{error}</p> : null}
       <JobPipeline status={pipelineStatus} />
@@ -127,6 +133,16 @@ export function JobPage() {
         {canOrchestrate(job) ? (
           <button type="button" className="primary" disabled={pending} onClick={() => run(orchestrateJob)}>
             Orchestrate
+          </button>
+        ) : null}
+        {canEnqueue(job) ? (
+          <button type="button" className="primary" disabled={pending} onClick={() => run(enqueueJob)}>
+            Queue overnight
+          </button>
+        ) : null}
+        {canDequeue(job) ? (
+          <button type="button" className="primary" disabled={pending} onClick={() => run(dequeueJob)}>
+            Remove from queue
           </button>
         ) : null}
         {canPause(job.status) ? (
@@ -152,6 +168,11 @@ export function JobPage() {
         <Link className="primary" to={`/reports/${encodeURIComponent(job.job_id)}`}>
           Report
         </Link>
+        {job.session_id ? (
+          <Link className="primary" to={`/sessions/${encodeURIComponent(job.session_id)}`}>
+            Session
+          </Link>
+        ) : null}
       </div>
       <div className="grid">
         <article className="card">

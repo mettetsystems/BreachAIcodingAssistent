@@ -6,6 +6,7 @@ from breach_domain import (
     AuditEvent,
     EventType,
     ExecutionPlan,
+    IllegalTransitionError,
     Job,
     JobStateMachine,
     JobStatus,
@@ -30,6 +31,14 @@ IN_FLIGHT_STATUSES = frozenset(
     }
 )
 
+ENQUEUEABLE_STATUSES = frozenset(
+    {
+        JobStatus.PROMPT_IMPORTED,
+        JobStatus.VALIDATED,
+        JobStatus.PLAN_CREATED,
+    }
+)
+
 
 class JobNotFoundError(LookupError):
     def __init__(self, job_id: str) -> None:
@@ -42,6 +51,20 @@ class JobNotPausedError(ValueError):
         self.job_id = job_id
         self.status = status
         super().__init__(f"job {job_id} is {status.value}, not PAUSED")
+
+
+class JobNotQueuedError(ValueError):
+    def __init__(self, job_id: str, status: JobStatus) -> None:
+        self.job_id = job_id
+        self.status = status
+        super().__init__(f"job {job_id} is {status.value}, not QUEUED")
+
+
+class JobNotEnqueueableError(ValueError):
+    def __init__(self, job_id: str, status: JobStatus) -> None:
+        self.job_id = job_id
+        self.status = status
+        super().__init__(f"job {job_id} status {status.value} cannot be queued")
 
 
 def new_job_id(now: datetime | None = None) -> str:
@@ -80,7 +103,15 @@ class JobService:
         await self.get(job_id)
         return await self._events.list_for_job(job_id)
 
-    async def create_job(self, title: str, *, job_id: str | None = None) -> Job:
+    async def create_job(
+        self,
+        title: str,
+        *,
+        job_id: str | None = None,
+        session_id: str | None = None,
+        parent_job_id: str | None = None,
+        iteration: int = 1,
+    ) -> Job:
         now = datetime.now(UTC)
         job = Job(
             job_id=job_id or new_job_id(now),
@@ -88,6 +119,9 @@ class JobService:
             status=JobStatus.CREATED,
             created_at=now,
             updated_at=now,
+            session_id=session_id,
+            parent_job_id=parent_job_id,
+            iteration=iteration,
         )
         await self._jobs.save(job)
         await self._events.append(audit_event_for_create(job, timestamp=now))
@@ -154,6 +188,143 @@ class JobService:
         target = job.paused_from or JobStatus.ORCHESTRATING
         return await self.transition(job_id, target, message="resumed")
 
+    async def enqueue(self, job_id: str) -> Job:
+        job = await self.get(job_id)
+        if job.status is JobStatus.QUEUED:
+            return job
+        if job.status is JobStatus.PAUSED and job.auto_run:
+            previous: JobStatus = job.status
+            now = datetime.now(UTC)
+            JobStateMachine.transition(previous, JobStatus.QUEUED)
+            updated = job.model_copy(
+                update={
+                    "status": JobStatus.QUEUED,
+                    "paused_from": None,
+                    "queued_at": job.queued_at or now,
+                    "auto_run": True,
+                    "updated_at": now,
+                }
+            )
+            await self._jobs.save(updated)
+            await self._events.append(
+                audit_event_for_transition(
+                    updated,
+                    previous=previous,
+                    timestamp=now,
+                    message="re-queued after pause",
+                )
+            )
+            return updated
+        if job.status not in ENQUEUEABLE_STATUSES:
+            raise JobNotEnqueueableError(job_id, job.status)
+        from_status: JobStatus = job.status
+        now = datetime.now(UTC)
+        JobStateMachine.transition(from_status, JobStatus.QUEUED)
+        updated = job.model_copy(
+            update={
+                "status": JobStatus.QUEUED,
+                "queued_at": now,
+                "auto_run": True,
+                "updated_at": now,
+            }
+        )
+        await self._jobs.save(updated)
+        await self._events.append(
+            audit_event_for_transition(
+                updated,
+                previous=from_status,
+                timestamp=now,
+                message="queued for overnight run",
+            )
+        )
+        return updated
+
+    async def remove_from_queue(self, job_id: str) -> Job:
+        job = await self.get(job_id)
+        if job.status is not JobStatus.QUEUED:
+            raise JobNotQueuedError(job_id, job.status)
+        previous = job.status
+        now = datetime.now(UTC)
+        target = JobStatus.PLAN_CREATED if job.plan is not None else JobStatus.VALIDATED
+        JobStateMachine.transition(previous, target)
+        updated = job.model_copy(
+            update={
+                "status": target,
+                "queued_at": None,
+                "auto_run": False,
+                "updated_at": now,
+            }
+        )
+        await self._jobs.save(updated)
+        await self._events.append(
+            audit_event_for_transition(
+                updated,
+                previous=previous,
+                timestamp=now,
+                message="removed from overnight queue",
+            )
+        )
+        return updated
+
+    async def list_queue(self) -> list[Job]:
+        queued = await self._jobs.list_by_statuses(frozenset({JobStatus.QUEUED}))
+        return sorted(
+            queued,
+            key=lambda job: job.queued_at or job.created_at,
+        )
+
+    async def claim_next(self) -> Job | None:
+        """Claim the oldest queued job for the worker (FIFO)."""
+        queue = await self.list_queue()
+        if not queue:
+            return None
+        job = queue[0]
+        previous = job.status
+        now = datetime.now(UTC)
+        target = JobStatus.PLAN_CREATED if job.plan is not None else JobStatus.VALIDATED
+        JobStateMachine.transition(previous, target)
+        updated = job.model_copy(
+            update={
+                "status": target,
+                "updated_at": now,
+                # Keep queued_at/auto_run until job finishes so restart can re-queue.
+            }
+        )
+        await self._jobs.save(updated)
+        await self._events.append(
+            audit_event_for_transition(
+                updated,
+                previous=previous,
+                timestamp=now,
+                message="claimed from overnight queue",
+            )
+        )
+        return updated
+
+    async def clear_queue_markers(self, job_id: str) -> Job:
+        job = await self.get(job_id)
+        if not job.auto_run and job.queued_at is None:
+            return job
+        now = datetime.now(UTC)
+        updated = job.model_copy(
+            update={"auto_run": False, "queued_at": None, "updated_at": now}
+        )
+        await self._jobs.save(updated)
+        return updated
+
+    async def requeue_auto_run_paused(self) -> list[Job]:
+        """After recover_in_flight, put overnight jobs back on the queue."""
+        requeued: list[Job] = []
+        paused = await self._jobs.list_by_statuses(frozenset({JobStatus.PAUSED}))
+        for job in paused:
+            if not job.auto_run:
+                continue
+            try:
+                requeued.append(await self.enqueue(job.job_id))
+            except (IllegalTransitionError, JobNotEnqueueableError):
+                continue
+        return requeued
+
     async def set_plan(self, job_id: str, plan: ExecutionPlan) -> Job:
         job = await self.get(job_id)
         now = datetime.now(UTC)
@@ -191,6 +362,27 @@ class JobService:
             timestamp=now,
             payload={"workspace_id": workspace_id},
         )
+        return updated
+
+    async def attach_session(
+        self,
+        job_id: str,
+        *,
+        session_id: str,
+        iteration: int = 1,
+        parent_job_id: str | None = None,
+    ) -> Job:
+        job = await self.get(job_id)
+        now = datetime.now(UTC)
+        updated = job.model_copy(
+            update={
+                "session_id": session_id,
+                "iteration": iteration,
+                "parent_job_id": parent_job_id,
+                "updated_at": now,
+            }
+        )
+        await self._jobs.save(updated)
         return updated
 
     async def record_event(

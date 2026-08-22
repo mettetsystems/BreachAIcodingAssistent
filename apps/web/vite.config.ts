@@ -9,6 +9,7 @@ export default defineConfig({
     proxy: {
       "/health": "http://127.0.0.1:18780",
       "/jobs": "http://127.0.0.1:18780",
+      "/queue": "http://127.0.0.1:18780",
       "/prompts": "http://127.0.0.1:18780",
       "/models": "http://127.0.0.1:18780",
       "/hardware": "http://127.0.0.1:18780",

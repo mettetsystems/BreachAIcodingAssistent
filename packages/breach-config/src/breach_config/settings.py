@@ -54,7 +54,9 @@ class AppConfig(BaseSettings):
     local_only: bool = True
     planning_mode: PlanningMode = PlanningMode.LOCAL
     max_agent_concurrency: int = Field(default=2, ge=1)
+    max_job_concurrency: int = Field(default=1, ge=1)
     max_task_repairs: int = Field(default=3, ge=0)
+    queue_worker_enabled: bool = True
     data_root: Path | None = None
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=18780, ge=1, le=65535)

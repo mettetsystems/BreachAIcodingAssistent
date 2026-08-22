@@ -6,6 +6,7 @@ from breach_domain import AuditEvent, EventType, Job, JobStatus
 STATUS_EVENT_TYPES: dict[JobStatus, EventType] = {
     JobStatus.CREATED: EventType.JOB_CREATED,
     JobStatus.PROMPT_IMPORTED: EventType.PROMPT_IMPORTED,
+    JobStatus.QUEUED: EventType.JOB_QUEUED,
     JobStatus.PLANNING: EventType.PLANNING_STARTED,
     JobStatus.PLAN_CREATED: EventType.PLAN_CREATED,
     JobStatus.REPAIRING: EventType.REPAIR_STARTED,

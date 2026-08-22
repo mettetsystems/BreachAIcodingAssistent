@@ -9,7 +9,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     paused_from TEXT,
     prompt_id TEXT,
     plan_json TEXT,
-    orchestration_json TEXT
+    orchestration_json TEXT,
+    queued_at TEXT,
+    auto_run INTEGER NOT NULL DEFAULT 0,
+    session_id TEXT,
+    parent_job_id TEXT,
+    iteration INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS events (
@@ -37,4 +42,16 @@ CREATE TABLE IF NOT EXISTS imported_prompts (
     title TEXT NOT NULL,
     body_json TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    latest_job_id TEXT,
+    iteration_count INTEGER NOT NULL DEFAULT 0,
+    archived INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_updated ON sessions(updated_at);
 """

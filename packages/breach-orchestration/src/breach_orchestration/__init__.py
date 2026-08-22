@@ -21,6 +21,7 @@ from breach_orchestration.ports import (
     VerifyResult,
     prefer_ready,
 )
+from breach_orchestration.queue_worker import OvernightQueueWorker
 
 __all__ = [
     "BiasedOrchestratorAdvisor",
@@ -35,6 +36,7 @@ __all__ = [
     "OrchestratorAdvice",
     "OrchestratorAdvisor",
     "OrchestratorSnapshot",
+    "OvernightQueueWorker",
     "PlanMissingError",
     "RepairPolicy",
     "Scheduler",

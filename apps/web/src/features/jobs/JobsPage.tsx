@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   canCreateWorkspace,
+  canDequeue,
+  canEnqueue,
   canOrchestrate,
   canPlan,
   createWorkspace,
+  dequeueJob,
+  enqueueJob,
   listJobs,
+  listQueue,
   orchestrateJob,
   planJob,
   runJobTests,
@@ -15,29 +20,30 @@ import {
 
 export function JobsPage() {
   const [jobs, setJobs] = useState<JobSummary[]>([]);
+  const [queue, setQueue] = useState<JobSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
 
   async function refresh() {
-    const next = await listJobs();
-    setJobs(next);
+    const [nextJobs, nextQueue] = await Promise.all([listJobs(), listQueue()]);
+    setJobs(nextJobs);
+    setQueue(nextQueue);
   }
 
   useEffect(() => {
     let cancelled = false;
-    listJobs()
-      .then((next) => {
-        if (!cancelled) {
-          setJobs(next);
-        }
-      })
+    refresh()
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "jobs unavailable");
         }
       });
+    const timer = window.setInterval(() => {
+      void refresh().catch(() => undefined);
+    }, 3000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -108,14 +114,66 @@ export function JobsPage() {
     }
   }
 
+  async function onEnqueue(jobId: string) {
+    setError(null);
+    setPending(jobId);
+    try {
+      await enqueueJob(jobId);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "enqueue failed");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function onDequeue(jobId: string) {
+    setError(null);
+    setPending(jobId);
+    try {
+      await dequeueJob(jobId);
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "dequeue failed");
+    } finally {
+      setPending(null);
+    }
+  }
+
   return (
     <section>
       <h1>Jobs</h1>
       <p className="lede">
         Isolated workspaces live under Documents/BreachSDE/jobs. Orchestration is a
-        deterministic engine; the model only advises among ready tasks.
+        deterministic engine; the model only advises among ready tasks. Overnight queue
+        drains FIFO while the API is running.
       </p>
       {error ? <p className="placeholder">{error}</p> : null}
+
+      <h2 className="section-title">Overnight queue</h2>
+      {queue.length === 0 ? (
+        <p className="placeholder">Queue empty.</p>
+      ) : (
+        <ol className="events">
+          {queue.map((job, index) => (
+            <li key={job.job_id}>
+              #{index + 1}{" "}
+              <Link to={`/jobs/${encodeURIComponent(job.job_id)}`}>{job.title}</Link> ·{" "}
+              {job.status}
+              <button
+                type="button"
+                className="primary"
+                disabled={pending === job.job_id}
+                onClick={() => onDequeue(job.job_id)}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <h2 className="section-title">All jobs</h2>
       {jobs.length === 0 && !error ? <p className="placeholder">No jobs yet.</p> : null}
       <div className="grid">
         {jobs.map((job) => (
@@ -161,6 +219,26 @@ export function JobsPage() {
                 onClick={() => onOrchestrate(job.job_id)}
               >
                 Orchestrate
+              </button>
+            ) : null}
+            {canEnqueue(job) ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={pending === job.job_id}
+                onClick={() => onEnqueue(job.job_id)}
+              >
+                Queue overnight
+              </button>
+            ) : null}
+            {canDequeue(job) ? (
+              <button
+                type="button"
+                className="primary"
+                disabled={pending === job.job_id}
+                onClick={() => onDequeue(job.job_id)}
+              >
+                Remove from queue
               </button>
             ) : null}
             {job.workspace_id ? (
