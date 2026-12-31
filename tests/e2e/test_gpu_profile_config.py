@@ -35,7 +35,7 @@ def test_single_gpu_profile_is_one_endpoint_and_empty_mapping() -> None:
     )
     assert config.profile is RuntimeProfile.SINGLE_GPU
     urls = {endpoint.base_url for endpoint in config.models.values()}
-    assert urls == {"http://127.0.0.1:18783/v1"}
+    assert urls == {"http://127.0.0.1:8088/v1"}
     assert set(config.models) >= {"planner", "coder", "reviewer"}
     assert config.gpu_role_mapping == {}
 
@@ -50,7 +50,8 @@ def test_dual_nvidia_mapping_is_yaml_not_detection() -> None:
     assert ModelRole.CLASSIFIER in config.gpu_role_mapping["RTX 2070 Super"]
     assert ModelRole.ORCHESTRATOR in config.gpu_role_mapping["RTX 2070 Super"]
     assert ModelRole.CODER in config.gpu_role_mapping["RTX 5090"]
-    assert config.models["classifier"].base_url != config.models["coder"].base_url
+    assert config.models["classifier"].base_url == "http://127.0.0.1:8088/v1"
+    assert config.models["coder"].base_url == "http://127.0.0.1:8088/v1"
     hardware = default_mock_profile()
     assert suggest_profile(hardware) is RuntimeProfile.CPU
     assert config.profile is RuntimeProfile.DUAL_NVIDIA

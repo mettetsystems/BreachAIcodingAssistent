@@ -3,24 +3,24 @@ local_only: true
 planning_mode: LOCAL
 models:
   classifier:
-    base_url: http://127.0.0.1:18782/v1
-    model: qwen-orchestrator
+    base_url: http://127.0.0.1:8088/v1
+    model: junctions/auto
     role: CLASSIFIER
   orchestrator:
-    base_url: http://127.0.0.1:18782/v1
-    model: qwen-orchestrator
+    base_url: http://127.0.0.1:8088/v1
+    model: junctions/auto
     role: ORCHESTRATOR
   planner:
-    base_url: http://127.0.0.1:18783/v1
-    model: qwen-coder
+    base_url: http://127.0.0.1:8088/v1
+    model: junctions/auto
     role: PLANNER
   coder:
-    base_url: http://127.0.0.1:18783/v1
-    model: qwen-coder
+    base_url: http://127.0.0.1:8088/v1
+    model: junctions/auto
     role: CODER
   reviewer:
-    base_url: http://127.0.0.1:18783/v1
-    model: qwen-coder
+    base_url: http://127.0.0.1:8088/v1
+    model: junctions/auto
     role: REVIEWER
 gpu_role_mapping:
   RTX 2070 Super:

@@ -123,10 +123,13 @@ Default software profile is **`cpu`** (no GPUs required). The reference dual-GPU
 
 | GPU | Roles | OpenAI-compatible base URL |
 |---|---|---|
-| RTX 2070 Super | classifier, orchestrator | `http://127.0.0.1:18782/v1` |
-| RTX 5090 | planner, coder, reviewer | `http://127.0.0.1:18783/v1` |
+| Role group | OpenAI-compatible base URL | Model |
+|---|---|---|
+| classifier, orchestrator, planner, coder, reviewer | `http://127.0.0.1:8088/v1` | `junctions/auto` |
 
-Breach does not start the model servers. Bind your local llama.cpp / vLLM (or other OpenAI-compatible) processes to those ports before running the API.
+Default GPU profiles use vLLM Junction. Breach does not start the model server. The previous per-GPU ports `18782` and `18783` remain an optional local-server layout if you edit the profile YAML.
+
+If you plan to run multiple tools concurrently, consider using a Model as a Service, such as the central vLLM Junction endpoint at http://127.0.0.1:8088, instead of loading multiple individually managed models.
 
 **1. Enable the profile**
 
